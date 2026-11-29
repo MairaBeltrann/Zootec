@@ -9,14 +9,25 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     return handleApiRequest({
         route: "/api/turnos",
         method: "GET",
-        processRequest: async (): Promise<PropsResponse> => {
+        requireAuth: true,
+        processRequest: async (ctx): Promise<PropsResponse> => {
+            const usuario = ctx?.usuario;
+            if (!usuario) {
+                return { status: 401, info: { message: "No autenticado." } };
+            }
+
             const fecha = req.nextUrl.searchParams.get("fecha");
             const medico = req.nextUrl.searchParams.get("medico");
-            const usuario = req.nextUrl.searchParams.get("usuario");
+            const usuarioParam = req.nextUrl.searchParams.get("usuario");
 
             const filtro: Record<string, unknown> = {};
-            if (medico) filtro.medico = medico;
-            if (usuario) filtro.usuario = usuario;
+
+            if (usuario.rol === "cliente") {
+                filtro.usuario = usuario._id;
+            } else {
+                if (medico) filtro.medico = medico;
+                if (usuarioParam) filtro.usuario = usuarioParam;
+            }
 
             if (fecha) {
                 const inicio = new Date(`${fecha}T00:00:00.000Z`);
@@ -43,7 +54,13 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     return handleApiRequest({
         route: "/api/turnos",
         method: "POST",
-        processRequest: async (): Promise<PropsResponse> => {
+        requireAuth: true,
+        processRequest: async (ctx): Promise<PropsResponse> => {
+            const usuario = ctx?.usuario;
+            if (!usuario) {
+                return { status: 401, info: { message: "No autenticado." } };
+            }
+
             const body = await req.json();
             const fechaTurno = new Date(body.fechaHora);
 
@@ -64,8 +81,12 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
                 return { status: 404, info: { message: "Servicio no encontrado" } };
             }
 
+            const usuarioTurno =
+                usuario.rol === "cliente" ? usuario._id : body.usuario || usuario._id;
+
             const turno = await Turno.create({
                 ...body,
+                usuario: usuarioTurno,
                 fechaHora: fechaTurno,
                 duracionMin: body.duracionMin ?? servicio.duracionMin,
                 estado: "pendiente",

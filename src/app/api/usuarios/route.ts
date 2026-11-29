@@ -1,14 +1,26 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { auth } from "@clerk/nextjs/server";
 import { handleApiRequest } from "@/backend/handlers/request";
 import { PropsResponse } from "@/shared/types/response";
 import Usuario from "@/backend/models/usuario";
+import { sincronizarRolEnClerk } from "@/backend/utils/clerk-rol";
+import { RolUsuario } from "@/backend/types/global";
 
 export async function GET(): Promise<NextResponse> {
     return handleApiRequest({
         route: "/api/usuarios",
         method: "GET",
-        processRequest: async (): Promise<PropsResponse> => {
-            const usuarios = await Usuario.find().sort({ createdAt: -1 }).lean();
+        requireAuth: true,
+        processRequest: async (ctx): Promise<PropsResponse> => {
+            const solicitante = ctx?.usuario;
+            if (!solicitante) {
+                return { status: 401, info: { message: "No autenticado." } };
+            }
+
+            const filtro =
+                solicitante.rol === "admin" ? {} : { _id: solicitante._id };
+
+            const usuarios = await Usuario.find(filtro).sort({ createdAt: -1 }).lean();
             return {
                 status: 200,
                 details: usuarios,
@@ -23,16 +35,24 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         route: "/api/usuarios",
         method: "POST",
         processRequest: async (): Promise<PropsResponse> => {
+            const { userId } = await auth();
+            if (!userId) {
+                return {
+                    status: 401,
+                    info: { message: "No autenticado." },
+                };
+            }
+
             const body = await req.json();
-            const clerkId = String(body?.clerkId ?? "").trim();
+            const clerkId = userId;
             const email = String(body?.email ?? "").trim().toLowerCase();
             const nombre = String(body?.nombre ?? "").trim() || "Usuario";
             const apellido = String(body?.apellido ?? "").trim() || "Google";
 
-            if (!clerkId || !email) {
+            if (!email) {
                 return {
                     status: 400,
-                    info: { message: "clerkId y email son obligatorios." },
+                    info: { message: "El email es obligatorio." },
                 };
             }
 
@@ -41,11 +61,21 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
             });
 
             if (existente) {
+                if (existente.activo === false) {
+                    return {
+                        status: 403,
+                        info: { message: "Usuario inactivo." },
+                    };
+                }
+
                 existente.clerkId = clerkId;
                 existente.email = email;
                 existente.nombre = nombre;
                 existente.apellido = apellido;
                 await existente.save();
+
+                const rolActual = (existente.rol || "cliente") as RolUsuario;
+                await sincronizarRolEnClerk(clerkId, rolActual);
 
                 return {
                     status: 200,
@@ -62,6 +92,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
                 rol: "cliente",
                 activo: true,
             });
+
+            await sincronizarRolEnClerk(clerkId, "cliente");
 
             return {
                 status: 201,

@@ -1,8 +1,9 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { auth } from "@clerk/nextjs/server";
 import { handleApiRequest } from "@/backend/handlers/request";
 import { PropsResponse } from "@/shared/types/response";
 import Usuario from "@/backend/models/usuario";
+import { sincronizarRolEnClerk } from "@/backend/utils/clerk-rol";
+import { RolUsuario } from "@/backend/types/global";
 
 const ROLES_VALIDOS = ["cliente", "medico", "admin"] as const;
 type RolValido = (typeof ROLES_VALIDOS)[number];
@@ -14,20 +15,14 @@ export async function PATCH(
     return handleApiRequest({
         route: "/api/usuarios/[id]/rol",
         method: "PATCH",
-        processRequest: async (): Promise<PropsResponse> => {
-            const { userId } = await auth();
-            if (!userId) {
+        requireAuth: true,
+        allowedRoles: ["admin"],
+        processRequest: async (ctx): Promise<PropsResponse> => {
+            const solicitante = ctx?.usuario;
+            if (!solicitante) {
                 return {
                     status: 401,
                     info: { message: "No autenticado." },
-                };
-            }
-
-            const solicitante = await Usuario.findOne({ clerkId: userId }).lean();
-            if (!solicitante || solicitante.rol !== "admin") {
-                return {
-                    status: 403,
-                    info: { message: "Solo un administrador puede cambiar roles." },
                 };
             }
 
@@ -60,6 +55,13 @@ export async function PATCH(
                     status: 404,
                     info: { message: "Usuario no encontrado." },
                 };
+            }
+
+            if (usuarioActualizado.clerkId) {
+                await sincronizarRolEnClerk(
+                    usuarioActualizado.clerkId,
+                    usuarioActualizado.rol as RolUsuario
+                );
             }
 
             return {

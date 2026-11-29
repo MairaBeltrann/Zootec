@@ -1,5 +1,4 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { auth } from "@clerk/nextjs/server";
 import { handleApiRequest } from "@/backend/handlers/request";
 import { PropsResponse } from "@/shared/types/response";
 import Usuario from "@/backend/models/usuario";
@@ -11,20 +10,14 @@ export async function DELETE(
     return handleApiRequest({
         route: "/api/usuarios/[id]",
         method: "DELETE",
-        processRequest: async (): Promise<PropsResponse> => {
-            const { userId } = await auth();
-            if (!userId) {
+        requireAuth: true,
+        allowedRoles: ["admin"],
+        processRequest: async (ctx): Promise<PropsResponse> => {
+            const solicitante = ctx?.usuario;
+            if (!solicitante) {
                 return {
                     status: 401,
                     info: { message: "No autenticado." },
-                };
-            }
-
-            const solicitante = await Usuario.findOne({ clerkId: userId }).lean();
-            if (!solicitante || solicitante.rol !== "admin") {
-                return {
-                    status: 403,
-                    info: { message: "Solo un administrador puede eliminar usuarios." },
                 };
             }
 

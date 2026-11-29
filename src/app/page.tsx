@@ -1,10 +1,10 @@
 import { Metadata } from "next";
 import Link from "next/link";
+import ServiciosHome from "@/frontend/components/servicios/serviciosHome";
 
 export async function generateMetadata(): Promise<Metadata> {
     const title = "Inicio";
-    const description =
-        "Administración de prestaciones veterinarias, gestión de mascotas, reserva de turnos con seña digital del 10% y seguimiento de historias clínicas.";
+    const description = "Administración de prestaciones veterinarias, gestión de mascotas, reserva de turnos con seña digital del 10% y seguimiento de historias clínicas.";
 
     return {
         title,
@@ -36,70 +36,6 @@ function IconHuella({ className = "h-5 w-5" }: { className?: string }) {
         </svg>
     );
 }
-
-function IconPerro({ className = "h-5 w-5" }: { className?: string }) {
-    return (
-        <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className={className}
-            aria-hidden="true"
-        >
-            <path d="M10 5 8 2 4 6l2 4" />
-            <path d="M14 5l2-3 4 4-2 4" />
-            <path d="M6 10a6 6 0 0 0 12 0" />
-            <path d="M9 13v.01" />
-            <path d="M15 13v.01" />
-            <path d="M10 17c.6.6 1.3 1 2 1s1.4-.4 2-1" />
-            <path d="M12 15v3" />
-        </svg>
-    );
-}
-
-function IconGato({ className = "h-5 w-5" }: { className?: string }) {
-    return (
-        <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className={className}
-            aria-hidden="true"
-        >
-            <path d="M12 5c.67 0 1.35.09 2 .26 1.78-2 5.03-2.84 6.42-2.26 1.4.58-.42 7-.42 7 .57 1.07 1 2.24 1 3.44C21 17.9 16.97 21 12 21s-9-3.1-9-7.56c0-1.25.5-2.4 1-3.44 0 0-1.89-6.42-.5-7 1.39-.58 4.72.23 6.5 2.23A9.04 9.04 0 0 1 12 5Z" />
-            <path d="M8 14v.5" />
-            <path d="M16 14v.5" />
-            <path d="M11.25 16.25h1.5L12 17l-.75-.75Z" />
-        </svg>
-    );
-}
-
-const SERVICIOS = [
-    {
-        nombre: "Peluquería y Baño",
-        descripcion: "Higiene, corte y estética integral para mascotas en días hábiles.",
-        sena: "Seña 10%",
-        Icono: IconPerro,
-    },
-    {
-        nombre: "Vacunación",
-        descripcion: "Aplicación de dosis obligatorias y control del esquema sanitario.",
-        sena: "Seña 10%",
-        Icono: IconGato,
-    },
-    {
-        nombre: "Cirugías",
-        descripcion: "Programación quirúrgica, control preoperatorio e historia clínica.",
-        sena: "Seña 10%",
-        Icono: IconHuella,
-    },
-];
 
 export default function Home() {
     return (
@@ -137,12 +73,6 @@ export default function Home() {
                                 className="flex h-11 items-center justify-center rounded-full border border-black/[.08] px-6 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a]"
                             >
                                 Mis mascotas
-                            </Link>
-                            <Link
-                                href="/historias-clinicas"
-                                className="flex h-11 items-center justify-center rounded-full border border-black/[.08] px-6 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a]"
-                            >
-                                Historia clínica
                             </Link>
                         </div>
                     </div>
@@ -192,40 +122,7 @@ export default function Home() {
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-                        {SERVICIOS.map(({ nombre, descripcion, sena, Icono }) => (
-                            <div
-                                key={nombre}
-                                className="flex flex-col justify-between gap-4 rounded-2xl border border-black/[.08] bg-white p-6 transition-colors hover:border-sky-700/40 dark:border-white/[.145] dark:bg-zinc-950/60 dark:hover:border-sky-400/40"
-                            >
-                                <div className="flex flex-col gap-3">
-                                    <div className="flex items-center justify-between">
-                                        <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-black/[.08] bg-zinc-50 text-teal-700 dark:border-white/[.145] dark:bg-white/[.04] dark:text-teal-300">
-                                            <Icono className="h-5 w-5" />
-                                        </span>
-                                        <span className="rounded-full bg-black/[.05] px-2.5 py-1 font-mono text-xs text-zinc-600 dark:bg-white/[.08] dark:text-zinc-300">
-                                            {sena}
-                                        </span>
-                                    </div>
-
-                                    <h3 className="text-base font-semibold text-teal-700 dark:text-teal-300">
-                                        {nombre}
-                                    </h3>
-
-                                    <p className="text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-                                        {descripcion}
-                                    </p>
-                                </div>
-
-                                <Link
-                                    href="/turnos"
-                                    className="text-xs font-medium text-sky-700 hover:underline dark:text-sky-400"
-                                >
-                                    Solicitar turno →
-                                </Link>
-                            </div>
-                        ))}
-                    </div>
+                    <ServiciosHome />
                 </section>
             </main>
         </div>

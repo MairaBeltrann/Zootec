@@ -59,13 +59,20 @@ function IconHuella({ className = "h-5 w-5" }: { className?: string }) {
     );
 }
 
-const ACCESOS_RAPIDOS = [
-    { href: "/", label: "Inicio" },
-    { href: "/turnos", label: "Turnos" },
-    { href: "/mascotas", label: "Mascotas" },
-    { href: "/historias-clinicas", label: "Historias Clínicas" },
-    { href: "/servicios", label: "Servicios" },
-    { href: "/panel", label: "Panel" },
+interface AccesoRapido {
+    href: string;
+    label: string;
+    publico?: boolean;
+    roles?: RolUsuario[];
+}
+
+const ACCESOS_RAPIDOS: AccesoRapido[] = [
+    { href: "/", label: "Inicio", publico: true },
+    { href: "/servicios", label: "Servicios", publico: true },
+    { href: "/turnos", label: "Turnos", roles: ["cliente", "medico", "admin"] },
+    { href: "/mascotas", label: "Mascotas", roles: ["cliente", "medico", "admin"] },
+    { href: "/historias-clinicas", label: "Historias Clínicas", roles: ["medico", "admin"] },
+    { href: "/panel", label: "Panel", roles: ["admin"] },
 ];
 
 export function SesionProvider({ children }: { children: React.ReactNode }) {
@@ -77,7 +84,14 @@ export function SesionProvider({ children }: { children: React.ReactNode }) {
 
     const email = user?.primaryEmailAddress?.emailAddress ?? null;
     const fullName = user?.fullName ?? null;
+    const rol = usuarioDb?.rol ?? null;
     const isLoaded = authLoaded && userLoaded;
+
+    const enlacesVisibles = ACCESOS_RAPIDOS.filter((item) => {
+        if (item.publico) return true;
+        if (!isSignedIn || !rol) return false;
+        return item.roles ? item.roles.includes(rol) : true;
+    });
 
     useEffect(() => {
         if (!isLoaded) return;
@@ -145,7 +159,7 @@ export function SesionProvider({ children }: { children: React.ReactNode }) {
 
     return (
         <SesionContext.Provider value={value}>
-            <header className="fixed inset-x-0 top-0 z-50 border-b border-black/[.08] bg-white/85 backdrop-blur-md dark:border-white/[.145] dark:bg-black/85">
+            <header className="fixed inset-x-0 top-0 z-50 border-b border-black/8 bg-white/85 backdrop-blur-md dark:border-white/[.145] dark:bg-black/85">
                 <div className="mx-auto flex h-16 w-full max-w-[1600px] items-center justify-between gap-4 px-6 sm:px-10">
                     <Link
                         href="/"
@@ -157,7 +171,7 @@ export function SesionProvider({ children }: { children: React.ReactNode }) {
 
                     <div className="flex items-center gap-5">
                         <nav className="flex items-center gap-4 overflow-x-auto text-sm font-medium text-zinc-600 dark:text-zinc-400 sm:gap-7">
-                            {ACCESOS_RAPIDOS.map((item) => (
+                            {enlacesVisibles.map((item) => (
                                 <Link
                                     key={item.href}
                                     href={item.href}
@@ -183,7 +197,7 @@ export function SesionProvider({ children }: { children: React.ReactNode }) {
                             {isLoaded && isSignedIn && (
                                 <div className="flex items-center gap-2.5">
                                     {usuarioDb?.rol && (
-                                        <span className="hidden rounded-full border border-black/[.08] bg-zinc-50 px-2.5 py-0.5 font-mono text-[11px] text-teal-700 dark:border-white/[.145] dark:bg-white/[.04] dark:text-teal-300 sm:inline-block">
+                                        <span className="hidden rounded-full border border-black/8 bg-zinc-50 px-2.5 py-0.5 font-mono text-[11px] text-teal-700 dark:border-white/[.145] dark:bg-white/4 dark:text-teal-300 sm:inline-block">
                                             {usuarioDb.rol}
                                         </span>
                                     )}

@@ -21,6 +21,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     return handleApiRequest({
         route: "/api/servicios",
         method: "POST",
+        requireAuth: true,
+        allowedRoles: ["admin"],
         processRequest: async (): Promise<PropsResponse> => {
             const body = await req.json();
             const servicio = await Servicio.create(body);
