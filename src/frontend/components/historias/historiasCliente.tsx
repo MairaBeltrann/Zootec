@@ -1,6 +1,22 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { useSesion } from "@/frontend/context/sesion/provider";
+
+interface DuenioInfo {
+    _id?: string;
+    nombre?: string;
+    apellido?: string;
+    email?: string;
+}
+
+interface AnimalItem {
+    _id: string;
+    nombre: string;
+    raza?: string;
+    especie?: string;
+    duenio?: string | DuenioInfo;
+}
 
 interface DetalleItem {
     _id: string;
@@ -9,35 +25,117 @@ interface DetalleItem {
     tratamiento?: string;
 }
 
+function obtenerNombreDuenio(duenio?: string | DuenioInfo): string {
+    if (!duenio || typeof duenio === "string") return "Cliente no especificado";
+    const nombreCompleto = `${duenio.nombre ?? ""} ${duenio.apellido ?? ""}`.trim();
+    if (nombreCompleto && duenio.email) return `${nombreCompleto} (${duenio.email})`;
+    return nombreCompleto || duenio.email || "Cliente sin nombre";
+}
+
 export default function HistoriasCliente() {
+    const { usuarioDb } = useSesion();
+
+    const [animales, setAnimales] = useState<AnimalItem[]>([]);
     const [animalConsulta, setAnimalConsulta] = useState("");
+    const [nombreMascotaEncontrada, setNombreMascotaEncontrada] = useState<string | null>(null);
     const [detalles, setDetalles] = useState<DetalleItem[]>([]);
+
     const [animalId, setAnimalId] = useState("");
-    const [creadaPor, setCreadaPor] = useState("");
     const [observacion, setObservacion] = useState("");
     const [tratamiento, setTratamiento] = useState("");
+
+    const [cargandoAnimales, setCargandoAnimales] = useState(true);
+    const [guardando, setGuardando] = useState(false);
+    const [buscando, setBuscando] = useState(false);
     const [mensaje, setMensaje] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
 
-    async function buscarHistoria(e: React.FormEvent) {
-        e.preventDefault();
+    const mascotaSeleccionada = useMemo(
+        () => animales.find((a) => a._id === animalId) ?? null,
+        [animales, animalId]
+    );
+
+    const sugerenciasMascotas = useMemo(() => {
+        const termino = animalConsulta.trim().toLowerCase();
+        if (!termino) return [];
+        return animales
+            .filter((a) => a.nombre.toLowerCase().includes(termino))
+            .slice(0, 6);
+    }, [animales, animalConsulta]);
+
+    const nombreMedicoActual = useMemo(() => {
+        if (!usuarioDb) return "Médico en sesión";
+        const completo = `${usuarioDb.nombre ?? ""} ${usuarioDb.apellido ?? ""}`.trim();
+        return completo || usuarioDb.email || "Médico en sesión";
+    }, [usuarioDb]);
+
+    async function cargarAnimales() {
+        setCargandoAnimales(true);
+        try {
+            const res = await fetch("/api/animales");
+            const data = await res.json();
+            if (Array.isArray(data?.details)) {
+                setAnimales(data.details);
+                if (data.details.length > 0) {
+                    setAnimalId((prev) => prev || data.details[0]._id);
+                }
+            }
+        } catch {
+            setError("No se pudieron cargar las mascotas.");
+        } finally {
+            setCargandoAnimales(false);
+        }
+    }
+
+    useEffect(() => {
+        cargarAnimales();
+    }, []);
+
+    async function consultarHistoriaPorId(idMascota: string, etiquetaNombre?: string) {
         setError(null);
         setMensaje(null);
+        setBuscando(true);
 
         try {
             const res = await fetch(
-                `/api/historias-clinicas?animal=${encodeURIComponent(animalConsulta.trim())}`
+                `/api/historias-clinicas?animal=${encodeURIComponent(idMascota)}`
             );
             const data = await res.json();
             if (!res.ok) {
                 setDetalles([]);
+                setNombreMascotaEncontrada(null);
                 setError(data?.info?.message || "No se encontró la historia clínica.");
             } else {
+                setNombreMascotaEncontrada(etiquetaNombre ?? null);
                 setDetalles(Array.isArray(data?.details?.detalles) ? data.details.detalles : []);
             }
         } catch {
             setError("Error al consultar la historia clínica.");
+        } finally {
+            setBuscando(false);
         }
+    }
+
+    async function buscarHistoria(e: React.FormEvent) {
+        e.preventDefault();
+        const termino = animalConsulta.trim();
+        if (!termino) return;
+
+        const coincidenciaExacta = animales.find(
+            (a) => a.nombre.toLowerCase() === termino.toLowerCase()
+        );
+        const coincidenciaParcial = animales.find((a) =>
+            a.nombre.toLowerCase().includes(termino.toLowerCase())
+        );
+        const mascotaObj = coincidenciaExacta || coincidenciaParcial;
+
+        if (mascotaObj) {
+            setAnimalId(mascotaObj._id);
+            await consultarHistoriaPorId(mascotaObj._id, mascotaObj.nombre);
+            return;
+        }
+
+        await consultarHistoriaPorId(termino);
     }
 
     async function registrarEvolucion(e: React.FormEvent) {
@@ -45,13 +143,25 @@ export default function HistoriasCliente() {
         setError(null);
         setMensaje(null);
 
+        if (!animalId) {
+            setError("Seleccioná una mascota.");
+            return;
+        }
+
+        const medicoResponsableId = usuarioDb?._id;
+        if (!medicoResponsableId) {
+            setError("No se pudo identificar al médico en sesión.");
+            return;
+        }
+
+        setGuardando(true);
         try {
             const res = await fetch("/api/historias-clinicas", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     animal: animalId,
-                    creadaPor,
+                    creadaPor: medicoResponsableId,
                     observacion,
                     tratamiento: tratamiento || undefined,
                 }),
@@ -63,9 +173,12 @@ export default function HistoriasCliente() {
                 setMensaje("Evolución clínica registrada.");
                 setObservacion("");
                 setTratamiento("");
+                await consultarHistoriaPorId(animalId, mascotaSeleccionada?.nombre);
             }
         } catch {
             setError("Error de red al guardar la evolución.");
+        } finally {
+            setGuardando(false);
         }
     }
 
@@ -90,29 +203,51 @@ export default function HistoriasCliente() {
                             Cargar atención médica
                         </h2>
 
-                        <label className="flex flex-col gap-1 text-xs font-medium">
-                            ID Mascota
-                            <input
+                        <div className="rounded-xl border border-black/[.08] bg-zinc-50 px-3.5 py-2.5 text-xs dark:border-white/[.145] dark:bg-white/[.03]">
+                            <span className="text-zinc-500 dark:text-zinc-400">
+                                Profesional a cargo:{" "}
+                            </span>
+                            <strong className="text-zinc-800 dark:text-zinc-200">
+                                {nombreMedicoActual}
+                            </strong>
+                        </div>
+
+                        <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                            Mascota
+                            <select
                                 required
+                                disabled={cargandoAnimales || animales.length === 0}
                                 value={animalId}
                                 onChange={(e) => setAnimalId(e.target.value)}
-                                placeholder="ObjectId del animal"
-                                className="h-10 rounded-lg border border-black/[.12] bg-transparent px-3 text-sm dark:border-white/[.16]"
-                            />
+                                className="h-10 rounded-lg border border-black/[.12] bg-transparent px-3 text-sm disabled:opacity-50 dark:border-white/[.16]"
+                            >
+                                <option value="">
+                                    {cargandoAnimales
+                                        ? "Cargando mascotas..."
+                                        : animales.length > 0
+                                          ? "Seleccionar mascota..."
+                                          : "No hay mascotas registradas"}
+                                </option>
+                                {animales.map((a) => (
+                                    <option key={a._id} value={a._id}>
+                                        {a.nombre} {a.raza ? `(${a.raza})` : ""}
+                                    </option>
+                                ))}
+                            </select>
                         </label>
 
-                        <label className="flex flex-col gap-1 text-xs font-medium">
-                            ID Médico
-                            <input
-                                required
-                                value={creadaPor}
-                                onChange={(e) => setCreadaPor(e.target.value)}
-                                placeholder="ObjectId del médico"
-                                className="h-10 rounded-lg border border-black/[.12] bg-transparent px-3 text-sm dark:border-white/[.16]"
-                            />
-                        </label>
+                        {mascotaSeleccionada && (
+                            <div className="rounded-xl border border-black/[.08] bg-zinc-50 px-3.5 py-2.5 text-xs dark:border-white/[.145] dark:bg-white/[.03]">
+                                <span className="text-zinc-500 dark:text-zinc-400">
+                                    Cliente / Dueño:{" "}
+                                </span>
+                                <strong className="text-sky-700 dark:text-sky-400">
+                                    {obtenerNombreDuenio(mascotaSeleccionada.duenio)}
+                                </strong>
+                            </div>
+                        )}
 
-                        <label className="flex flex-col gap-1 text-xs font-medium">
+                        <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700 dark:text-zinc-300">
                             Observación / Diagnóstico
                             <textarea
                                 required
@@ -123,7 +258,7 @@ export default function HistoriasCliente() {
                             />
                         </label>
 
-                        <label className="flex flex-col gap-1 text-xs font-medium">
+                        <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700 dark:text-zinc-300">
                             Tratamiento indicado
                             <textarea
                                 rows={2}
@@ -135,15 +270,16 @@ export default function HistoriasCliente() {
 
                         <button
                             type="submit"
-                            className="flex h-11 items-center justify-center rounded-full bg-foreground px-6 text-sm font-medium text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc]"
+                            disabled={guardando || !animalId}
+                            className="flex h-11 items-center justify-center rounded-full bg-foreground px-6 text-sm font-medium text-background transition-colors hover:bg-[#383838] disabled:opacity-50 dark:hover:bg-[#ccc]"
                         >
-                            Guardar en historia clínica
+                            {guardando ? "Guardando..." : "Guardar en historia clínica"}
                         </button>
                     </form>
 
                     <section className="flex flex-col gap-4 rounded-2xl border border-black/[.08] bg-white p-6 dark:border-white/[.145] dark:bg-zinc-950/60 lg:col-span-7">
                         <h2 className="text-base font-semibold text-teal-700 dark:text-teal-300">
-                            Consultar historial por mascota
+                            Consultar historial por nombre de mascota
                         </h2>
 
                         <form onSubmit={buscarHistoria} className="flex flex-col gap-3 sm:flex-row">
@@ -151,16 +287,42 @@ export default function HistoriasCliente() {
                                 required
                                 value={animalConsulta}
                                 onChange={(e) => setAnimalConsulta(e.target.value)}
-                                placeholder="Ingresá ObjectId de la mascota"
+                                placeholder="Escribí el nombre de la mascota (ej. Toby)"
                                 className="h-10 flex-1 rounded-lg border border-black/[.12] bg-transparent px-3 text-sm dark:border-white/[.16]"
                             />
                             <button
                                 type="submit"
-                                className="h-10 rounded-full border border-black/[.12] px-5 text-sm font-medium transition-colors hover:bg-black/[.04] dark:border-white/[.16] dark:hover:bg-white/[.06]"
+                                disabled={buscando}
+                                className="h-10 rounded-full border border-black/[.12] px-5 text-sm font-medium transition-colors hover:bg-black/[.04] disabled:opacity-50 dark:border-white/[.16] dark:hover:bg-white/[.06]"
                             >
-                                Buscar
+                                {buscando ? "Buscando..." : "Buscar"}
                             </button>
                         </form>
+
+                        {sugerenciasMascotas.length > 0 && (
+                            <div className="flex flex-wrap gap-2">
+                                {sugerenciasMascotas.map((m) => (
+                                    <button
+                                        key={m._id}
+                                        type="button"
+                                        onClick={() => {
+                                            setAnimalConsulta(m.nombre);
+                                            setAnimalId(m._id);
+                                            consultarHistoriaPorId(m._id, m.nombre);
+                                        }}
+                                        className="rounded-full border border-black/[.1] px-3 py-1 text-xs transition-colors hover:bg-black/[.04] dark:border-white/[.15] dark:hover:bg-white/[.06]"
+                                    >
+                                        {m.nombre} · {obtenerNombreDuenio(m.duenio)}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+
+                        {nombreMascotaEncontrada && (
+                            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                                Mostrando historial de <strong>{nombreMascotaEncontrada}</strong>
+                            </p>
+                        )}
 
                         {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
                         {mensaje && (
