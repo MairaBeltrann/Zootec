@@ -73,6 +73,7 @@ const ACCESOS_RAPIDOS: AccesoRapido[] = [
     { href: "/mascotas", label: "Mascotas", roles: ["cliente", "medico", "admin"] },
     { href: "/historias-clinicas", label: "Historias Clínicas", roles: ["medico", "admin"] },
     { href: "/panel", label: "Panel", roles: ["admin"] },
+    { href: "/mi-perfil-medico", label: "Mi Perfil Médico", roles: ["medico", "admin"] },
 ];
 
 export function SesionProvider({ children }: { children: React.ReactNode }) {

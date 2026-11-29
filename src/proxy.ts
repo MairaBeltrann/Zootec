@@ -6,9 +6,13 @@ const isProtectedRoute = createRouteMatcher([
     "/panel(.*)",
     "/turnos(.*)",
     "/mascotas(.*)",
+    "/mi-perfil-medico(.*)",
     "/historias-clinicas(.*)",
     "/api/turnos(.*)",
     "/api/mascotas(.*)",
+    "/api/sucursales(.*)",
+    "/api/mi-medico(.*)",
+    "/api/tipos-animal(.*)",
     "/api/historias-clinicas(.*)"
 ]);
 

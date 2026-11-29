@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { useSesion } from "@/frontend/context/sesion/provider";
 
 interface ServicioItem {
     _id: string;
@@ -17,27 +18,72 @@ interface AnimalItem {
     duenio?: string | { _id: string; nombre?: string; apellido?: string };
 }
 
+interface HorarioRegla {
+    diaSemana: number;
+    horaInicio: string;
+    horaFin: string;
+}
+
+interface MedicoDoc {
+    _id: string;
+    activo?: boolean;
+    matricula?: string;
+    usuario?: { nombre?: string; apellido?: string };
+    tipoProfesion?: { nombre?: string };
+}
+
+interface MedicoServicioItem {
+    _id: string;
+    medico: string | MedicoDoc;
+    servicio: string | { _id: string; nombre?: string; duracionMin?: number };
+    horarios: HorarioRegla[];
+}
+
+interface SucursalItem {
+    _id: string;
+    nombre: string;
+    direccion?: { calle?: string; numero?: string; ciudad?: string };
+}
+
 interface TurnoItem {
     _id: string;
     fechaHora: string;
     duracionMin: number;
     estado: string;
     notas?: string;
+    medico?: string | { _id: string; usuario?: { nombre?: string; apellido?: string } };
     animal?: { nombre?: string; raza?: string };
     servicio?: { nombre?: string; precio?: number; porcentajeReserva?: number };
+    sucursal?: { nombre?: string };
     usuario?: { nombre?: string; apellido?: string };
 }
 
+function aMinutos(hhmm: string): number {
+    const [h, m] = hhmm.split(":").map(Number);
+    return h * 60 + m;
+}
+
+function aHoraTexto(minutos: number): string {
+    const h = Math.floor(minutos / 60);
+    const m = minutos % 60;
+    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
+
 export default function TurnosCliente() {
+    const { usuarioDb } = useSesion();
+
     const [servicios, setServicios] = useState<ServicioItem[]>([]);
     const [animales, setAnimales] = useState<AnimalItem[]>([]);
+    const [medicoServicios, setMedicoServicios] = useState<MedicoServicioItem[]>([]);
+    const [sucursales, setSucursales] = useState<SucursalItem[]>([]);
     const [turnos, setTurnos] = useState<TurnoItem[]>([]);
 
     const [animalId, setAnimalId] = useState("");
     const [servicioId, setServicioId] = useState("");
     const [medicoId, setMedicoId] = useState("");
     const [sucursalId, setSucursalId] = useState("");
-    const [fechaHora, setFechaHora] = useState("");
+    const [fecha, setFecha] = useState("");
+    const [horaSlot, setHoraSlot] = useState("");
     const [notas, setNotas] = useState("");
 
     const [mensaje, setMensaje] = useState<string | null>(null);
@@ -49,23 +95,141 @@ export default function TurnosCliente() {
         ? ((servicioSeleccionado.precio * servicioSeleccionado.porcentajeReserva) / 100).toFixed(2)
         : "0.00";
 
+    const medicosDisponibles = useMemo(() => {
+        const filtrados = medicoServicios.filter((ms) => {
+            const msServId =
+                typeof ms.servicio === "string" ? ms.servicio : ms.servicio?._id;
+            const medObj = typeof ms.medico === "string" ? null : ms.medico;
+            return (!servicioId || msServId === servicioId) && Boolean(medObj?._id);
+        });
+
+        const mapa = new Map<string, MedicoDoc>();
+        for (const item of filtrados) {
+            const medObj = typeof item.medico === "string" ? null : item.medico;
+            if (medObj?._id) {
+                mapa.set(medObj._id, medObj);
+            }
+        }
+        return Array.from(mapa.values());
+    }, [medicoServicios, servicioId]);
+
+    const horariosDisponibles = useMemo(() => {
+        if (!fecha || !medicoId || !servicioSeleccionado) return [];
+
+        const fechaBase = new Date(`${fecha}T00:00:00`);
+        if (Number.isNaN(fechaBase.getTime())) return [];
+
+        const diaSemana = fechaBase.getDay();
+        if (diaSemana === 0) return [];
+
+        const vinculo = medicoServicios.find((ms) => {
+            const msMedicoId = typeof ms.medico === "string" ? ms.medico : ms.medico?._id;
+            const msServId =
+                typeof ms.servicio === "string" ? ms.servicio : ms.servicio?._id;
+            return msMedicoId === medicoId && msServId === servicioId;
+        });
+        if (!vinculo) return [];
+
+        const reglasDia = vinculo.horarios.filter((h) => h.diaSemana === diaSemana);
+        const duracion = servicioSeleccionado.duracionMin || 30;
+
+        const ocupados = turnos
+            .filter((t) => {
+                const tMedicoId = typeof t.medico === "string" ? t.medico : t.medico?._id;
+                if (tMedicoId !== medicoId || t.estado === "cancelado") return false;
+                const inicio = new Date(t.fechaHora).getTime();
+                const fin = inicio + (t.duracionMin || duracion) * 60_000;
+                const diaInicio = new Date(`${fecha}T00:00:00`).getTime();
+                const diaFin = new Date(`${fecha}T23:59:59`).getTime();
+                return fin > diaInicio && inicio < diaFin;
+            })
+            .map((t) => {
+                const inicioDate = new Date(t.fechaHora);
+                const startMin = inicioDate.getHours() * 60 + inicioDate.getMinutes();
+                const endMin = startMin + (t.duracionMin || duracion);
+                return { startMin, endMin };
+            });
+
+        const slots: string[] = [];
+        for (const regla of reglasDia) {
+            const inicioRango = aMinutos(regla.horaInicio);
+            const finRango = aMinutos(regla.horaFin);
+
+            for (let cursor = inicioRango; cursor + duracion <= finRango; cursor += duracion) {
+                const slotFin = cursor + duracion;
+                const choca = ocupados.some(
+                    (o) => cursor < o.endMin && slotFin > o.startMin
+                );
+                if (!choca) {
+                    slots.push(aHoraTexto(cursor));
+                }
+            }
+        }
+
+        return slots;
+    }, [fecha, medicoId, servicioSeleccionado, servicioId, medicoServicios, turnos]);
+
     async function cargarDatos() {
         try {
-            const [resServ, resAnim, resTurn] = await Promise.all([
+            const [resServ, resAnim, resTurn, resSuc, resMs] = await Promise.all([
                 fetch("/api/servicios"),
                 fetch("/api/animales"),
                 fetch("/api/turnos"),
+                fetch("/api/sucursales"),
+                fetch("/api/medico-servicios"),
             ]);
 
-            const [dataServ, dataAnim, dataTurn] = await Promise.all([
+            const [dataServ, dataAnim, dataTurn, dataSuc, dataMs] = await Promise.all([
                 resServ.json(),
                 resAnim.json(),
                 resTurn.json(),
+                resSuc.json(),
+                resMs.json(),
             ]);
 
-            if (Array.isArray(dataServ?.details)) setServicios(dataServ.details);
-            if (Array.isArray(dataAnim?.details)) setAnimales(dataAnim.details);
-            if (Array.isArray(dataTurn?.details)) setTurnos(dataTurn.details);
+            const listaServicios: ServicioItem[] = Array.isArray(dataServ?.details)
+                ? dataServ.details
+                : [];
+            const listaMs: MedicoServicioItem[] = Array.isArray(dataMs?.details)
+                ? dataMs.details
+                : [];
+
+            setServicios(listaServicios);
+            setMedicoServicios(listaMs);
+
+            if (listaServicios.length > 0) {
+                setServicioId((prev) => {
+                    if (prev) return prev;
+                    const servicioConMedico = listaServicios.find((s) =>
+                        listaMs.some((ms) => {
+                            const msServId =
+                                typeof ms.servicio === "string"
+                                    ? ms.servicio
+                                    : ms.servicio?._id;
+                            return msServId === s._id && typeof ms.medico !== "string" && Boolean(ms.medico?._id);
+                        })
+                    );
+                    return servicioConMedico?._id ?? listaServicios[0]._id;
+                });
+            }
+
+            if (Array.isArray(dataAnim?.details)) {
+                setAnimales(dataAnim.details);
+                if (dataAnim.details.length > 0) {
+                    setAnimalId((prev) => prev || dataAnim.details[0]._id);
+                }
+            }
+
+            if (Array.isArray(dataTurn?.details)) {
+                setTurnos(dataTurn.details);
+            }
+
+            if (Array.isArray(dataSuc?.details)) {
+                setSucursales(dataSuc.details);
+                if (dataSuc.details.length > 0) {
+                    setSucursalId((prev) => prev || dataSuc.details[0]._id);
+                }
+            }
         } catch {
             setError("No se pudieron cargar los datos iniciales de turnos.");
         }
@@ -75,12 +239,33 @@ export default function TurnosCliente() {
         cargarDatos();
     }, []);
 
+    useEffect(() => {
+        if (medicosDisponibles.length === 0) {
+            setMedicoId("");
+            return;
+        }
+        const sigueDisponible = medicosDisponibles.some((m) => m._id === medicoId);
+        if (!sigueDisponible) {
+            setMedicoId(medicosDisponibles[0]._id);
+        }
+    }, [medicosDisponibles, medicoId]);
+
+    useEffect(() => {
+        setHoraSlot(horariosDisponibles[0] ?? "");
+    }, [horariosDisponibles]);
+
     async function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
         setMensaje(null);
         setError(null);
 
-        const fechaObj = new Date(fechaHora);
+        if (!fecha || !horaSlot) {
+            setError("Seleccioná una fecha y un horario disponible.");
+            return;
+        }
+
+        const fechaHoraCompleta = `${fecha}T${horaSlot}:00`;
+        const fechaObj = new Date(fechaHoraCompleta);
         if (!Number.isNaN(fechaObj.getTime()) && fechaObj.getDay() === 0) {
             setError("No se pueden reservar turnos los domingos.");
             return;
@@ -88,9 +273,14 @@ export default function TurnosCliente() {
 
         const animalObj = animales.find((a) => a._id === animalId);
         const duenioId =
-            typeof animalObj?.duenio === "string"
+            (typeof animalObj?.duenio === "string"
                 ? animalObj.duenio
-                : animalObj?.duenio?._id;
+                : animalObj?.duenio?._id) || usuarioDb?._id;
+
+        if (!animalId || !servicioId || !medicoId || !sucursalId || !duenioId) {
+            setError("Completá mascota, servicio, médico, sucursal y horario.");
+            return;
+        }
 
         setEnviando(true);
         try {
@@ -103,7 +293,7 @@ export default function TurnosCliente() {
                     medico: medicoId,
                     servicio: servicioId,
                     sucursal: sucursalId,
-                    fechaHora,
+                    fechaHora: fechaHoraCompleta,
                     notas,
                 }),
             });
@@ -113,7 +303,6 @@ export default function TurnosCliente() {
                 setError(data?.info?.message || "No se pudo registrar el turno.");
             } else {
                 setMensaje(data?.info?.message || "Turno reservado correctamente.");
-                setFechaHora("");
                 setNotas("");
                 await cargarDatos();
             }
@@ -132,8 +321,8 @@ export default function TurnosCliente() {
                         Reserva y control de turnos
                     </h1>
                     <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                        Selección de mascota, servicio y día hábil con cálculo automático de seña no
-                        reembolsable del 10%.
+                        Selección de mascota, servicio, médico y horario disponible con cálculo
+                        automático de seña no reembolsable del 10%.
                     </p>
                 </div>
 
@@ -182,38 +371,82 @@ export default function TurnosCliente() {
 
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700 dark:text-zinc-300">
-                                ID Médico
-                                <input
+                                Médico
+                                <select
                                     required
                                     value={medicoId}
                                     onChange={(e) => setMedicoId(e.target.value)}
-                                    placeholder="ObjectId del médico"
+                                    className="h-10 rounded-lg border border-black/[.12] bg-transparent px-3 text-sm dark:border-white/[.16]"
+                                >
+                                    <option value="">Seleccionar médico...</option>
+                                    {medicosDisponibles.map((m) => (
+                                        <option key={m._id} value={m._id}>
+                                            {m.usuario?.nombre} {m.usuario?.apellido}
+                                            {m.tipoProfesion?.nombre
+                                                ? ` (${m.tipoProfesion.nombre})`
+                                                : ""}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+
+                            <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                                Sucursal
+                                <select
+                                    required
+                                    value={sucursalId}
+                                    onChange={(e) => setSucursalId(e.target.value)}
+                                    className="h-10 rounded-lg border border-black/[.12] bg-transparent px-3 text-sm dark:border-white/[.16]"
+                                >
+                                    <option value="">Seleccionar sucursal...</option>
+                                    {sucursales.map((suc) => (
+                                        <option key={suc._id} value={suc._id}>
+                                            {suc.nombre}
+                                            {suc.direccion?.calle
+                                                ? ` — ${suc.direccion.calle} ${suc.direccion.numero ?? ""}`
+                                                : ""}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                                Fecha (lunes a sábado)
+                                <input
+                                    type="date"
+                                    required
+                                    value={fecha}
+                                    onChange={(e) => setFecha(e.target.value)}
                                     className="h-10 rounded-lg border border-black/[.12] bg-transparent px-3 text-sm dark:border-white/[.16]"
                                 />
                             </label>
 
                             <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700 dark:text-zinc-300">
-                                ID Sucursal
-                                <input
+                                Horario disponible
+                                <select
                                     required
-                                    value={sucursalId}
-                                    onChange={(e) => setSucursalId(e.target.value)}
-                                    placeholder="ObjectId de sucursal"
-                                    className="h-10 rounded-lg border border-black/[.12] bg-transparent px-3 text-sm dark:border-white/[.16]"
-                                />
+                                    value={horaSlot}
+                                    onChange={(e) => setHoraSlot(e.target.value)}
+                                    disabled={!fecha || horariosDisponibles.length === 0}
+                                    className="h-10 rounded-lg border border-black/[.12] bg-transparent px-3 text-sm disabled:opacity-50 dark:border-white/[.16]"
+                                >
+                                    <option value="">
+                                        {!fecha
+                                            ? "Elegí una fecha..."
+                                            : horariosDisponibles.length > 0
+                                              ? "Seleccionar hora..."
+                                              : "Sin horarios libres"}
+                                    </option>
+                                    {horariosDisponibles.map((slot) => (
+                                        <option key={slot} value={slot}>
+                                            {slot} hs
+                                        </option>
+                                    ))}
+                                </select>
                             </label>
                         </div>
-
-                        <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700 dark:text-zinc-300">
-                            Fecha y hora (lunes a sábado)
-                            <input
-                                type="datetime-local"
-                                required
-                                value={fechaHora}
-                                onChange={(e) => setFechaHora(e.target.value)}
-                                className="h-10 rounded-lg border border-black/[.12] bg-transparent px-3 text-sm dark:border-white/[.16]"
-                            />
-                        </label>
 
                         <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700 dark:text-zinc-300">
                             Notas
@@ -252,7 +485,7 @@ export default function TurnosCliente() {
 
                         <button
                             type="submit"
-                            disabled={enviando}
+                            disabled={enviando || !horaSlot}
                             className="mt-1 flex h-11 items-center justify-center rounded-full bg-foreground px-6 text-sm font-medium text-background transition-colors hover:bg-[#383838] disabled:opacity-50 dark:hover:bg-[#ccc]"
                         >
                             {enviando ? "Reservando..." : "Confirmar reserva"}
@@ -281,6 +514,11 @@ export default function TurnosCliente() {
                                     <p className="text-xs text-zinc-600 dark:text-zinc-400">
                                         Mascota: <strong>{turno.animal?.nombre ?? "—"}</strong>
                                     </p>
+                                    {turno.sucursal?.nombre && (
+                                        <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                                            Sucursal: {turno.sucursal.nombre}
+                                        </p>
+                                    )}
                                     <p className="font-mono text-xs text-zinc-500 dark:text-zinc-400">
                                         {new Date(turno.fechaHora).toLocaleString("es-AR")}
                                     </p>
