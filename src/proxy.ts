@@ -1,40 +1,45 @@
-import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { clerkMiddleware } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import type { RolUsuario } from "@/backend/types/global";
 
-const isProtectedRoute = createRouteMatcher([
-    "/panel(.*)",
-    "/turnos(.*)",
-    "/mascotas(.*)",
-    "/mi-perfil-medico(.*)",
-    "/historias-clinicas(.*)",
-    "/api/turnos(.*)",
-    "/api/mascotas(.*)",
-    "/api/sucursales(.*)",
-    "/api/mi-medico(.*)",
-    "/api/tipos-animal(.*)",
-    "/api/historias-clinicas(.*)"
-]);
-
-const isApiRoute = createRouteMatcher(["/api(.*)", "/trpc(.*)"]);
+const PROTECTED_PREFIXES = [
+    "/panel",
+    "/turnos",
+    "/mascotas",
+    "/mi-perfil-medico",
+    "/historias-clinicas",
+    "/api/turnos",
+    "/api/mascotas",
+    "/api/sucursales",
+    "/api/mi-medico",
+    "/api/tipos-animal",
+    "/api/historias-clinicas",
+];
 
 const ROUTE_ROLES: {
-    matcher: ReturnType<typeof createRouteMatcher>;
+    prefixes: string[];
     roles: RolUsuario[];
 }[] = [
-        { matcher: createRouteMatcher(["/panel(.*)"]), roles: ["admin"] },
-        { matcher: createRouteMatcher(["/api/usuarios(.*)"]), roles: ["admin"] },
-        {
-            matcher: createRouteMatcher([
-                "/historias-clinicas(.*)",
-                "/api/historias-clinicas(.*)",
-            ]),
-            roles: ["medico", "admin"],
-        },
-    ];
+    { prefixes: ["/panel"], roles: ["admin"] },
+    { prefixes: ["/api/usuarios"], roles: ["admin"] },
+    {
+        prefixes: ["/historias-clinicas", "/api/historias-clinicas"],
+        roles: ["medico", "admin"],
+    },
+];
+
+function matchesAnyPrefix(pathname: string, prefixes: string[]): boolean {
+    return prefixes.some(
+        (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+    );
+}
 
 export default clerkMiddleware(async (auth, req) => {
-    if (!isProtectedRoute(req)) {
+    const pathname = req.nextUrl.pathname;
+    const isApiRoute = pathname.startsWith("/api") || pathname.startsWith("/trpc");
+    const isProtectedRoute = matchesAnyPrefix(pathname, PROTECTED_PREFIXES);
+
+    if (!isProtectedRoute && !matchesAnyPrefix(pathname, ["/api/usuarios"])) {
         return NextResponse.next();
     }
 
@@ -49,8 +54,8 @@ export default clerkMiddleware(async (auth, req) => {
 
     if (rol) {
         for (const regla of ROUTE_ROLES) {
-            if (regla.matcher(req) && !regla.roles.includes(rol)) {
-                if (isApiRoute(req)) {
+            if (matchesAnyPrefix(pathname, regla.prefixes) && !regla.roles.includes(rol)) {
+                if (isApiRoute) {
                     return NextResponse.json(
                         {
                             info: {
