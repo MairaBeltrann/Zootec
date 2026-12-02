@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { SignInButton, UserButton, useAuth, useUser } from "@clerk/nextjs";
 
 export type RolUsuario = "cliente" | "medico" | "admin";
@@ -59,6 +60,63 @@ function IconHuella({ className = "h-5 w-5" }: { className?: string }) {
     );
 }
 
+function IconoRuta({ href, className = "h-5 w-5" }: { href: string; className?: string }) {
+    switch (href) {
+        case "/":
+            return (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+                    <path d="M3 10.5L12 3l9 7.5" />
+                    <path d="M5 9.5V20h14V9.5" />
+                </svg>
+            );
+        case "/servicios":
+            return (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+                    <path d="M12 3v18M3 12h18" />
+                    <circle cx="12" cy="12" r="7" />
+                </svg>
+            );
+        case "/turnos":
+            return (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+                    <rect x="3" y="4" width="18" height="17" rx="2" />
+                    <path d="M16 2v4M8 2v4M3 10h18" />
+                </svg>
+            );
+        case "/mascotas":
+            return <IconHuella className={className} />;
+        case "/historias-clinicas":
+            return (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+                    <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
+                    <path d="M14 3v6h6M9 14h6M12 11v6" />
+                </svg>
+            );
+        case "/panel":
+            return (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+                    <rect x="3" y="3" width="8" height="8" rx="1.5" />
+                    <rect x="13" y="3" width="8" height="5" rx="1.5" />
+                    <rect x="13" y="10" width="8" height="11" rx="1.5" />
+                    <rect x="3" y="13" width="8" height="8" rx="1.5" />
+                </svg>
+            );
+        case "/mi-perfil-medico":
+            return (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6" />
+                </svg>
+            );
+        default:
+            return (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+                    <circle cx="12" cy="12" r="8" />
+                </svg>
+            );
+    }
+}
+
 interface AccesoRapido {
     href: string;
     label: string;
@@ -77,6 +135,7 @@ const ACCESOS_RAPIDOS: AccesoRapido[] = [
 ];
 
 export function SesionProvider({ children }: { children: React.ReactNode }) {
+    const pathname = usePathname();
     const { isLoaded: authLoaded, isSignedIn, userId } = useAuth();
     const { isLoaded: userLoaded, user } = useUser();
 
@@ -161,7 +220,7 @@ export function SesionProvider({ children }: { children: React.ReactNode }) {
     return (
         <SesionContext.Provider value={value}>
             <header className="fixed inset-x-0 top-0 z-50 border-b border-black/8 bg-white/85 backdrop-blur-md dark:border-white/[.145] dark:bg-black/85">
-                <div className="mx-auto flex h-16 w-full max-w-[1600px] items-center justify-between gap-4 px-6 sm:px-10">
+                <div className="mx-auto flex h-10 sm:h-14 w-full max-w-[1600px] items-center justify-between gap-4 px-2 sm:px-10">
                     <Link
                         href="/"
                         className="flex items-center gap-2.5 text-lg font-semibold tracking-tight text-sky-700 dark:text-sky-400"
@@ -171,16 +230,26 @@ export function SesionProvider({ children }: { children: React.ReactNode }) {
                     </Link>
 
                     <div className="flex items-center gap-5">
-                        <nav className="flex items-center gap-4 overflow-x-auto text-sm font-medium text-zinc-600 dark:text-zinc-400 sm:gap-7">
-                            {enlacesVisibles.map((item) => (
-                                <Link
-                                    key={item.href}
-                                    href={item.href}
-                                    className="whitespace-nowrap transition-colors hover:text-sky-700 dark:hover:text-sky-400"
-                                >
-                                    {item.label}
-                                </Link>
-                            ))}
+                        <nav className="hidden items-center gap-4 overflow-x-auto text-sm font-medium text-zinc-600 dark:text-zinc-400 md:flex lg:gap-7">
+                            {enlacesVisibles.map((item) => {
+                                const activa =
+                                    item.href === "/"
+                                        ? pathname === "/"
+                                        : pathname === item.href ||
+                                        pathname?.startsWith(`${item.href}/`);
+                                return (
+                                    <Link
+                                        key={item.href}
+                                        href={item.href}
+                                        className={`whitespace-nowrap transition-colors ${activa
+                                                ? "text-sky-700 dark:text-sky-400"
+                                                : "hover:text-sky-700 dark:hover:text-sky-400"
+                                            }`}
+                                    >
+                                        {item.label}
+                                    </Link>
+                                );
+                            })}
                         </nav>
 
                         <div className="flex items-center gap-3">
@@ -210,7 +279,37 @@ export function SesionProvider({ children }: { children: React.ReactNode }) {
                 </div>
             </header>
 
-            {children}
+            <div className="pb-20 md:pb-0">{children}</div>
+
+            <nav
+                aria-label="Navegación móvil"
+                className="fixed inset-x-0 bottom-0 z-50 border-t border-black/8 bg-white/95 backdrop-blur-md dark:border-white/[.145] dark:bg-black/95 md:hidden"
+            >
+                <div className="mx-auto flex h-16 max-w-full items-center justify-around gap-1 overflow-x-auto px-2">
+                    {enlacesVisibles.map((item) => {
+                        const activa =
+                            item.href === "/"
+                                ? pathname === "/"
+                                : pathname === item.href ||
+                                pathname?.startsWith(`${item.href}/`);
+                        return (
+                            <Link
+                                key={item.href}
+                                href={item.href}
+                                className={`flex min-w-[60px] flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-1.5 text-[10px] font-medium transition-colors ${activa
+                                        ? "bg-sky-500/12 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300"
+                                        : "text-zinc-600 hover:text-sky-700 dark:text-zinc-400 dark:hover:text-sky-400"
+                                    }`}
+                            >
+                                <IconoRuta href={item.href} className="h-5 w-5 shrink-0" />
+                                <span className="max-w-[68px] truncate leading-none">
+                                    {item.label}
+                                </span>
+                            </Link>
+                        );
+                    })}
+                </div>
+            </nav>
         </SesionContext.Provider>
     );
 }

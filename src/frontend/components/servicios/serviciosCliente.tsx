@@ -71,9 +71,9 @@ export default function ServiciosCliente() {
 
     return (
         <div className="flex min-h-screen flex-col bg-zinc-50 font-sans dark:bg-black">
-            <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-8 px-6 pt-28 pb-16 sm:px-10">
-                <div className="flex flex-col gap-2">
-                    <h1 className="text-3xl font-semibold tracking-tight text-sky-700 dark:text-sky-400">
+            <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-4 sm:gap-8 px-2 pt-14 sm:pt-20 pb-8 sm:px-10">
+                <div className="flex flex-col gap-1 sm:gap-2">
+                    <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-sky-700 dark:text-sky-400">
                         Servicios y tarifas
                     </h1>
                     <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -151,14 +151,14 @@ export default function ServiciosCliente() {
                     )}
 
                     <section
-                        className={`grid grid-cols-1 gap-4 self-start sm:grid-cols-2 ${
+                        className={`grid grid-cols-1 gap-2 sm:gap-4 self-start sm:grid-cols-2 ${
                             esAdmin ? "lg:col-span-8" : "lg:col-span-12 xl:grid-cols-3"
                         }`}
                     >
                         {servicios.map((s) => (
                             <div
                                 key={s._id}
-                                className="flex flex-col justify-between gap-3 rounded-2xl border border-black/[.08] bg-white p-5 dark:border-white/[.145] dark:bg-zinc-950/60"
+                                className="flex flex-col justify-between gap-2 sm:gap-3 rounded-2xl border border-black/[.08] bg-white p-3 sm:p-5 dark:border-white/[.145] dark:bg-zinc-950/60"
                             >
                                 <div>
                                     <h2 className="text-base font-semibold text-teal-700 dark:text-teal-300">

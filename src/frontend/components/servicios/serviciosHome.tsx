@@ -107,7 +107,7 @@ export default function ServiciosHome() {
     }, []);
 
     return (
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:gap-5 md:grid-cols-3">
             {servicios.map(({ _id, nombre, descripcion, porcentajeReserva }) => {
                 const Icono = obtenerIcono(nombre);
                 const sena = `Seña ${porcentajeReserva ?? 10}%`;
@@ -115,9 +115,9 @@ export default function ServiciosHome() {
                 return (
                     <div
                         key={_id}
-                        className="flex flex-col justify-between gap-4 rounded-2xl border border-black/[.08] bg-white p-6 transition-colors hover:border-sky-700/40 dark:border-white/[.145] dark:bg-zinc-950/60 dark:hover:border-sky-400/40"
+                        className="flex flex-col justify-between gap-4 rounded-2xl border border-black/[.08] bg-white p-3 sm:p-6 transition-colors hover:border-sky-700/40 dark:border-white/[.145] dark:bg-zinc-950/60 dark:hover:border-sky-400/40"
                     >
-                        <div className="flex flex-col gap-3">
+                        <div className="flex flex-col gap-2 sm:gap-3">
                             <div className="flex items-center justify-between">
                                 <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-black/[.08] bg-zinc-50 text-teal-700 dark:border-white/[.145] dark:bg-white/[.04] dark:text-teal-300">
                                     <Icono className="h-5 w-5" />
@@ -126,18 +126,15 @@ export default function ServiciosHome() {
                                     {sena}
                                 </span>
                             </div>
-
                             <h3 className="text-base font-semibold text-teal-700 dark:text-teal-300">
                                 {nombre}
                             </h3>
-
                             {descripcion && (
-                                <p className="text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+                                <p className="text-sm leading-5 sm:leading-6 text-zinc-600 dark:text-zinc-400">
                                     {descripcion}
                                 </p>
                             )}
                         </div>
-
                         <Link
                             href="/turnos"
                             className="text-xs font-medium text-sky-700 hover:underline dark:text-sky-400"

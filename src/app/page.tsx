@@ -40,49 +40,48 @@ function IconHuella({ className = "h-5 w-5" }: { className?: string }) {
 export default function Home() {
     return (
         <div className="flex min-h-screen flex-col bg-zinc-50 font-sans dark:bg-black">
-            <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col justify-between gap-12 px-6 pt-28 pb-16 sm:px-10">
-                <section className="grid grid-cols-1 items-center gap-10 rounded-2xl border border-black/[.08] bg-white p-8 dark:border-white/[.145] dark:bg-zinc-950/60 lg:grid-cols-12 lg:p-12">
+            <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col justify-between gap-10 sm:gap-8 px-2 pt-14 sm:pt-20 pb-8 sm:px-10">
+                <section className="grid grid-cols-1 items-center gap-10 rounded-2xl border border-black/[.08] bg-white p-4 sm:p-8 dark:border-white/[.145] dark:bg-zinc-950/60 lg:grid-cols-12 lg:p-12">
                     <div className="flex flex-col gap-5 lg:col-span-7">
                         <span className="inline-flex w-fit items-center gap-2 rounded-full border border-black/[.08] bg-zinc-50 px-3 py-1 text-xs font-medium text-teal-700 dark:border-white/[.145] dark:bg-white/[.04] dark:text-teal-300">
                             <IconHuella className="h-3.5 w-3.5" />
                             Sistema de Gestión Veterinaria
                         </span>
 
-                        <h1 className="text-3xl font-semibold leading-tight tracking-tight text-sky-700 dark:text-sky-400 sm:text-4xl lg:text-5xl">
+                        <h1 className="text-2xl font-semibold leading-tight tracking-tight text-sky-700 dark:text-sky-400 sm:text-4xl lg:text-5xl">
                             Atención clínica, turnos con seña digital e historias médicas en{" "}
-                            <code className="rounded bg-black/[.06] px-2 py-0.5 font-mono text-[0.85em] text-teal-700 dark:bg-white/[.08] dark:text-teal-300">
+                            <code className="rounded bg-black/[.06] px-2 py-0.5 font-mono text-[0.80rem] sm:text-[0.85em] text-teal-700 dark:bg-white/[.08] dark:text-teal-300">
                                 Zootec
                             </code>
                         </h1>
 
-                        <p className="max-w-2xl text-base leading-7 text-zinc-600 dark:text-zinc-400">
+                        <p className="max-w-2xl text-base leading-6 sm:leading-7 text-zinc-600 dark:text-zinc-400">
                             Gestioná mascotas, reservá turnos en días hábiles con cálculo automático de
                             seña no reembolsable del 10% y consultá fichas clínicas actualizadas por el
                             equipo médico.
                         </p>
 
-                        <div className="flex flex-col gap-3 pt-2 text-sm font-medium sm:flex-row">
+                        <div className="flex flex-col gap-3 pt-1 sm:pt-2 text-sm font-medium sm:flex-row">
                             <Link
                                 href="/mascotas"
-                                className="flex h-11 items-center justify-center rounded-full bg-foreground px-6 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc]"
+                                className="flex h-10 sm:h-11 items-center justify-center rounded-full bg-foreground px-6 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc]"
                             >
                                 Agrega tu mascota
                             </Link>
                             <Link
                                 href="/turnos"
-                                className="flex h-11 items-center justify-center rounded-full border border-black/[.08] px-6 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a]"
+                                className="flex h-10 sm:h-11 items-center justify-center rounded-full border border-black/[.08] px-6 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a]"
                             >
                                 Reservar turno
                             </Link>
                         </div>
                     </div>
-
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-5">
-                        <div className="rounded-xl border border-black/[.08] bg-zinc-50/70 p-5 dark:border-white/[.145] dark:bg-black/40">
+                    <div className="grid grid-cols-1 gap-2 sm:gap-4 sm:grid-cols-2 lg:col-span-5">
+                        <div className="rounded-xl border border-black/[.08] bg-zinc-50/70 p-3 sm:p-5 dark:border-white/[.145] dark:bg-black/40">
                             <h2 className="text-sm font-semibold text-teal-700 dark:text-teal-300">
                                 Reserva con seña del 10%
                             </h2>
-                            <p className="mt-1.5 text-xs leading-5 text-zinc-600 dark:text-zinc-400">
+                            <p className="mt-1 sm:mt-1.5 text-xs leading-4.5 sm:leading-5 text-zinc-600 dark:text-zinc-400">
                                 Cálculo automático sobre tarifa fija del servicio. Bloqueo de domingos y
                                 franjas ya ocupadas.
                             </p>
@@ -109,8 +108,7 @@ export default function Home() {
                         </div>
                     </div>
                 </section>
-
-                <section className="flex flex-col gap-5">
+                <section className="flex flex-col gap-3 sm:gap-5">
                     <div className="flex flex-col justify-between gap-1 sm:flex-row sm:items-end">
                         <div>
                             <h2 className="text-xl font-semibold tracking-tight text-sky-700 dark:text-sky-400">
