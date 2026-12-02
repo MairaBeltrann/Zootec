@@ -184,9 +184,9 @@ export default function HistoriasCliente() {
 
     return (
         <div className="flex min-h-screen flex-col bg-zinc-50 font-sans dark:bg-black">
-            <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-8 px-6 pt-28 pb-16 sm:px-10">
-                <div className="flex flex-col gap-2">
-                    <h1 className="text-3xl font-semibold tracking-tight text-sky-700 dark:text-sky-400">
+            <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-4 sm:gap-8 px-2 pt-14 sm:pt-20 pb-8 sm:px-10">
+                <div className="flex flex-col gap-1 sm:gap-2">
+                    <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-sky-700 dark:text-sky-400">
                         Historias clínicas digitales
                     </h1>
                     <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -194,10 +194,10 @@ export default function HistoriasCliente() {
                     </p>
                 </div>
 
-                <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+                <div className="grid grid-cols-1 gap-4 sm:gap-8 lg:grid-cols-12">
                     <form
                         onSubmit={registrarEvolucion}
-                        className="flex flex-col gap-4 rounded-2xl border border-black/[.08] bg-white p-6 dark:border-white/[.145] dark:bg-zinc-950/60 lg:col-span-5"
+                        className="order-2 sm:order-1 flex flex-col gap-4 rounded-2xl border border-black/[.08] bg-white p-3 sm:p-6 dark:border-white/[.145] dark:bg-zinc-950/60 lg:col-span-5"
                     >
                         <h2 className="text-base font-semibold text-teal-700 dark:text-teal-300">
                             Cargar atención médica
@@ -277,7 +277,7 @@ export default function HistoriasCliente() {
                         </button>
                     </form>
 
-                    <section className="flex flex-col gap-4 rounded-2xl border border-black/[.08] bg-white p-6 dark:border-white/[.145] dark:bg-zinc-950/60 lg:col-span-7">
+                    <section className="order-1 sm:order-2 flex flex-col gap-4 rounded-2xl border border-black/[.08] bg-white p-4 sm:p-6 dark:border-white/[.145] dark:bg-zinc-950/60 lg:col-span-7">
                         <h2 className="text-base font-semibold text-teal-700 dark:text-teal-300">
                             Consultar historial por nombre de mascota
                         </h2>
@@ -288,7 +288,7 @@ export default function HistoriasCliente() {
                                 value={animalConsulta}
                                 onChange={(e) => setAnimalConsulta(e.target.value)}
                                 placeholder="Escribí el nombre de la mascota (ej. Toby)"
-                                className="h-10 flex-1 rounded-lg border border-black/[.12] bg-transparent px-3 text-sm dark:border-white/[.16]"
+                                className="min-h-10 flex-1 rounded-lg border border-black/[.12] bg-transparent px-3 text-sm dark:border-white/[.16]"
                             />
                             <button
                                 type="submit"

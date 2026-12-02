@@ -121,17 +121,18 @@ interface AccesoRapido {
     href: string;
     label: string;
     publico?: boolean;
+    mobileLabel?: string;
     roles?: RolUsuario[];
 }
 
 const ACCESOS_RAPIDOS: AccesoRapido[] = [
     { href: "/", label: "Inicio", publico: true },
-    { href: "/servicios", label: "Servicios", publico: true },
+    { href: "/servicios", label: "Servicios", roles: ["cliente", "admin"] },
     { href: "/turnos", label: "Turnos", roles: ["cliente", "medico", "admin"] },
     { href: "/mascotas", label: "Mascotas", roles: ["cliente", "admin"] },
-    { href: "/historias-clinicas", label: "Historias Clínicas", roles: ["medico", "admin"] },
+    { href: "/historias-clinicas", label: "Historias Clínicas", mobileLabel: "Historias", roles: ["medico", "admin"] },
     { href: "/panel", label: "Panel", roles: ["admin"] },
-    { href: "/mi-perfil-medico", label: "Mi Perfil Médico", roles: ["medico", "admin"] },
+    { href: "/mi-perfil-medico", label: "Perfil Médico", roles: ["medico", "admin"] },
 ];
 
 export function SesionProvider({ children }: { children: React.ReactNode }) {
@@ -242,8 +243,8 @@ export function SesionProvider({ children }: { children: React.ReactNode }) {
                                         key={item.href}
                                         href={item.href}
                                         className={`whitespace-nowrap transition-colors ${activa
-                                                ? "text-sky-700 dark:text-sky-400"
-                                                : "hover:text-sky-700 dark:hover:text-sky-400"
+                                            ? "text-sky-700 dark:text-sky-400"
+                                            : "hover:text-sky-700 dark:hover:text-sky-400"
                                             }`}
                                     >
                                         {item.label}
@@ -285,7 +286,7 @@ export function SesionProvider({ children }: { children: React.ReactNode }) {
                 aria-label="Navegación móvil"
                 className="fixed inset-x-0 bottom-0 z-50 border-t border-black/8 bg-white/95 backdrop-blur-md dark:border-white/[.145] dark:bg-black/95 md:hidden"
             >
-                <div className="mx-auto flex h-16 max-w-full items-center justify-around gap-1 overflow-x-auto px-2">
+                <div className="mx-auto flex h-14 max-w-full items-center justify-around gap-1 overflow-x-auto px-2">
                     {enlacesVisibles.map((item) => {
                         const activa =
                             item.href === "/"
@@ -296,14 +297,14 @@ export function SesionProvider({ children }: { children: React.ReactNode }) {
                             <Link
                                 key={item.href}
                                 href={item.href}
-                                className={`flex min-w-[60px] flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-1.5 text-[10px] font-medium transition-colors ${activa
-                                        ? "bg-sky-500/12 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300"
-                                        : "text-zinc-600 hover:text-sky-700 dark:text-zinc-400 dark:hover:text-sky-400"
+                                className={`flex min-w-[56px] flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-medium transition-colors ${activa
+                                    ? "bg-sky-500/12 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300"
+                                    : "text-zinc-600 hover:text-sky-700 dark:text-zinc-400 dark:hover:text-sky-400"
                                     }`}
                             >
                                 <IconoRuta href={item.href} className="h-5 w-5 shrink-0" />
-                                <span className="max-w-[68px] truncate leading-none">
-                                    {item.label}
+                                <span className="whitespace-nowrap leading-none">
+                                    {item.mobileLabel ?? item.label}
                                 </span>
                             </Link>
                         );

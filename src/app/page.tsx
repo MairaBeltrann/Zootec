@@ -87,21 +87,21 @@ export default function Home() {
                             </p>
                         </div>
 
-                        <div className="rounded-xl border border-black/[.08] bg-zinc-50/70 p-5 dark:border-white/[.145] dark:bg-black/40">
+                        <div className="rounded-xl border border-black/[.08] bg-zinc-50/70 p-3 sm:p-5 dark:border-white/[.145] dark:bg-black/40">
                             <h2 className="text-sm font-semibold text-teal-700 dark:text-teal-300">
                                 Historia clínica digital
                             </h2>
-                            <p className="mt-1.5 text-xs leading-5 text-zinc-600 dark:text-zinc-400">
+                            <p className="mt-1 sm:mt-1.5  text-xs leading-5 text-zinc-600 dark:text-zinc-400">
                                 Lectura para dueños y registro de diagnósticos y tratamientos exclusivo
                                 para médicos.
                             </p>
                         </div>
 
-                        <div className="rounded-xl border border-black/[.08] bg-zinc-50/70 p-5 sm:col-span-2 dark:border-white/[.145] dark:bg-black/40">
+                        <div className="rounded-xl border border-black/[.08] bg-zinc-50/70 p-3 sm:p-5 sm:col-span-2 dark:border-white/[.145] dark:bg-black/40">
                             <h2 className="text-sm font-semibold text-teal-700 dark:text-teal-300">
                                 Control por roles
                             </h2>
-                            <p className="mt-1.5 text-xs leading-5 text-zinc-600 dark:text-zinc-400">
+                            <p className="mt-1 sm:mt-1.5  text-xs leading-5 text-zinc-600 dark:text-zinc-400">
                                 Accesos diferenciados para Clientes, Médicos de atención y Administrador
                                 de sucursal.
                             </p>

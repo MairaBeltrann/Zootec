@@ -218,9 +218,9 @@ export default function MiPerfilMedicoPage() {
 
     return (
         <div className="flex min-h-screen flex-col bg-zinc-50 font-sans dark:bg-black">
-            <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-6 pt-28 pb-16 sm:px-10">
+            <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 sm:gap-8 px-2 pt-14 sm:pt-20 pb-8 sm:px-10">
                 <div>
-                    <h1 className="text-3xl font-semibold tracking-tight text-sky-700 dark:text-sky-400">
+                    <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-sky-700 dark:text-sky-400">
                         Mi perfil médico y horarios
                     </h1>
                     <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -235,7 +235,7 @@ export default function MiPerfilMedicoPage() {
                 ) : (
                     <form
                         onSubmit={handleSubmit}
-                        className="flex flex-col gap-6 rounded-2xl border border-black/[.08] bg-white p-6 dark:border-white/[.145] dark:bg-zinc-950/60"
+                        className="flex flex-col gap-6 rounded-2xl border border-black/[.08] bg-white p-3 sm:p-6 dark:border-white/[.145] dark:bg-zinc-950/60"
                     >
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700 dark:text-zinc-300">
@@ -283,9 +283,9 @@ export default function MiPerfilMedicoPage() {
                                 return (
                                     <div
                                         key={srv._id}
-                                        className="flex flex-col gap-3 rounded-xl border border-black/[.08] p-4 dark:border-white/[.145]"
+                                        className="flex flex-col gap-2 sm:gap-3 rounded-xl border border-black/[.08] p-3 sm:p-4 dark:border-white/[.145]"
                                     >
-                                        <div className="flex items-center justify-between gap-2">
+                                        <div className="flex items-center justify-between gap-1 sm:gap-2">
                                             <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
                                                 <input
                                                     type="checkbox"
@@ -309,7 +309,7 @@ export default function MiPerfilMedicoPage() {
                                         </div>
 
                                         {cfg.habilitado && (
-                                            <div className="flex flex-col gap-2 pl-5">
+                                            <div className="flex flex-col gap-2 pl-0 sm:pl-5">
                                                 {cfg.horarios.map((h, idx) => (
                                                     <div
                                                         key={idx}

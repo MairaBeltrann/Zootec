@@ -599,10 +599,10 @@ export default function TurnosCliente() {
     if (esMedico) {
         return (
             <div className="flex min-h-screen flex-col bg-zinc-50 font-sans dark:bg-black">
-                <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-8 px-6 pt-28 pb-16 sm:px-10">
+                <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-4 sm:gap-8 px-2 pt-14 sm:pt-20 pb-8 sm:px-10">
                     <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-                        <div className="flex flex-col gap-2">
-                            <h1 className="text-3xl font-semibold tracking-tight text-sky-700 dark:text-sky-400">
+                        <div className="flex flex-col gap-1 sm:gap-2">
+                            <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-sky-700 dark:text-sky-400">
                                 Sala de atención y llamado de turnos
                             </h1>
                             <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -611,7 +611,7 @@ export default function TurnosCliente() {
                             </p>
                         </div>
 
-                        <div className="flex flex-wrap gap-2">
+                        <div className="flex flex-wrap gap-1 sm:gap-2">
                             <button
                                 type="button"
                                 onClick={() => setFiltroEstadoMedico("activos")}
@@ -656,8 +656,8 @@ export default function TurnosCliente() {
                         </p>
                     )}
 
-                    <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-sky-500/30 bg-white p-6 dark:border-sky-400/30 dark:bg-zinc-950/70">
+                    <section className="grid grid-cols-1 gap-3 sm:gap-6 lg:grid-cols-2">
+                        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-sky-500/30 bg-white p-3 sm:p-6 dark:border-sky-400/30 dark:bg-zinc-950/70">
                             <div className="flex flex-col gap-2">
                                 <span className="w-fit rounded-full bg-sky-500/15 px-3 py-1 font-mono text-xs font-medium text-sky-700 dark:text-sky-300">
                                     Llamando ahora
@@ -695,7 +695,7 @@ export default function TurnosCliente() {
                             </div>
 
                             {turnoEnAtencion && (
-                                <div className="flex flex-wrap gap-3 pt-2">
+                                <div className="flex flex-wrap gap-2 sm:gap-3 pt-1 sm:pt-2">
                                     <button
                                         type="button"
                                         disabled={actualizandoTurnoId === turnoEnAtencion._id}
@@ -720,7 +720,7 @@ export default function TurnosCliente() {
                             )}
                         </div>
 
-                        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-black/[.08] bg-white p-6 dark:border-white/[.145] dark:bg-zinc-950/60">
+                        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-black/[.08] bg-white p-3 sm:p-6 dark:border-white/[.145] dark:bg-zinc-950/60">
                             <div className="flex flex-col gap-2">
                                 <span className="w-fit rounded-full bg-amber-500/15 px-3 py-1 font-mono text-xs font-medium text-amber-700 dark:text-amber-300">
                                     Próximo en cola
@@ -752,7 +752,7 @@ export default function TurnosCliente() {
                             </div>
 
                             {siguienteTurnoPendiente && (
-                                <div className="flex flex-wrap gap-3 pt-2">
+                                <div className="flex flex-wrap gap-2 sm:gap-3 pt-1 sm:pt-2">
                                     <button
                                         type="button"
                                         disabled={actualizandoTurnoId === siguienteTurnoPendiente._id}
@@ -774,12 +774,12 @@ export default function TurnosCliente() {
                         </div>
                     </section>
 
-                    <section className="flex flex-col gap-4 rounded-2xl border border-black/[.08] bg-white p-6 dark:border-white/[.145] dark:bg-zinc-950/60">
+                    <section className="flex flex-col gap-4 rounded-2xl border border-black/[.08] bg-white p-3 sm:p-6 dark:border-white/[.145] dark:bg-zinc-950/60">
                         <h2 className="text-base font-semibold text-teal-700 dark:text-teal-300">
                             Fila de turnos ({turnosVisiblesMedico.length})
                         </h2>
 
-                        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+                        <div className="grid grid-cols-1 gap-2 sm:gap-3 md:grid-cols-2 xl:grid-cols-3">
                             {turnosVisiblesMedico.map((turno) => {
                                 const estaActivo = turno.estado === "confirmado";
                                 const estaAtendido = turno.estado === "completado";
