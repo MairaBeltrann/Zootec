@@ -116,7 +116,7 @@ export function SesionProvider({ children }: { children: React.ReactNode }) {
                     user?.fullName?.trim().split(" ").slice(1).join(" ") ||
                     "Google";
 
-                const res = await fetch("/api/usuarios", {
+                const res = await fetch("/api/usuarios/sync", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({

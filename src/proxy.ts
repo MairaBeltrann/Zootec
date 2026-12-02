@@ -52,7 +52,9 @@ export default clerkMiddleware(async (auth, req) => {
     const metadata = (sessionClaims?.publicMetadata ?? {}) as { role?: RolUsuario };
     const rol = metadata.role;
 
-    if (rol) {
+    const esRutaSyncUsuario = pathname === "/api/usuarios/sync";
+
+    if (!esRutaSyncUsuario && rol) {
         for (const regla of ROUTE_ROLES) {
             if (matchesAnyPrefix(pathname, regla.prefixes) && !regla.roles.includes(rol)) {
                 if (isApiRoute) {
