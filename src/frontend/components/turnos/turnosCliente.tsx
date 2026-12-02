@@ -372,93 +372,104 @@ export default function TurnosCliente() {
     }, [turnosDelMedico, filtroEstadoMedico]);
 
     async function cargarDatos() {
+    setError(null);
+
+    const leerJsonSeguro = async (res: Response) => {
+        if (!res.ok) return null;
         try {
-            if (esMedico) {
-                const [resTurn, resMiMed] = await Promise.all([
-                    fetch("/api/turnos"),
-                    fetch("/api/mi-medico"),
-                ]);
-                const [dataTurn, dataMiMed] = await Promise.all([
-                    resTurn.json(),
-                    resMiMed.json(),
-                ]);
-
-                if (Array.isArray(dataTurn?.details)) {
-                    setTurnos(dataTurn.details);
-                }
-                if (dataMiMed?.details?._id) {
-                    setMiMedicoId(dataMiMed.details._id);
-                }
-                return;
-            }
-
-            const [resServ, resAnim, resTurn, resSuc, resMs] = await Promise.all([
-                fetch("/api/servicios"),
-                fetch("/api/animales"),
-                fetch("/api/turnos"),
-                fetch("/api/sucursales"),
-                fetch("/api/medico-servicios"),
-            ]);
-
-            const [dataServ, dataAnim, dataTurn, dataSuc, dataMs] = await Promise.all([
-                resServ.json(),
-                resAnim.json(),
-                resTurn.json(),
-                resSuc.json(),
-                resMs.json(),
-            ]);
-
-            const listaServicios: ServicioItem[] = Array.isArray(dataServ?.details)
-                ? dataServ.details
-                : [];
-            const listaMs: MedicoServicioItem[] = Array.isArray(dataMs?.details)
-                ? dataMs.details
-                : [];
-
-            setServicios(listaServicios);
-            setMedicoServicios(listaMs);
-
-            if (listaServicios.length > 0) {
-                setServicioId((prev) => {
-                    if (prev) return prev;
-                    const servicioConMedico = listaServicios.find((s) =>
-                        listaMs.some((ms) => {
-                            const msServId =
-                                typeof ms.servicio === "string"
-                                    ? ms.servicio
-                                    : ms.servicio?._id;
-                            return (
-                                msServId === s._id &&
-                                typeof ms.medico !== "string" &&
-                                Boolean(ms.medico?._id)
-                            );
-                        })
-                    );
-                    return servicioConMedico?._id ?? listaServicios[0]._id;
-                });
-            }
-
-            if (Array.isArray(dataAnim?.details)) {
-                setAnimales(dataAnim.details);
-                if (dataAnim.details.length > 0) {
-                    setAnimalId((prev) => prev || dataAnim.details[0]._id);
-                }
-            }
-
-            if (Array.isArray(dataTurn?.details)) {
-                setTurnos(dataTurn.details);
-            }
-
-            if (Array.isArray(dataSuc?.details)) {
-                setSucursales(dataSuc.details);
-                if (dataSuc.details.length > 0) {
-                    setSucursalId((prev) => prev || dataSuc.details[0]._id);
-                }
-            }
+            return await res.json();
         } catch {
+            return null;
+        }
+    };
+
+    if (esMedico) {
+        const [rTurn, rMiMed] = await Promise.allSettled([
+            fetch("/api/turnos"),
+            fetch("/api/mi-medico"),
+        ]);
+
+        const dataTurn =
+            rTurn.status === "fulfilled" ? await leerJsonSeguro(rTurn.value) : null;
+        const dataMiMed =
+            rMiMed.status === "fulfilled" ? await leerJsonSeguro(rMiMed.value) : null;
+
+        if (Array.isArray(dataTurn?.details)) {
+            setTurnos(dataTurn.details);
+        }
+        if (dataMiMed?.details?._id) {
+            setMiMedicoId(dataMiMed.details._id);
+        }
+        if (!dataTurn && !dataMiMed) {
             setError("No se pudieron cargar los datos de turnos.");
         }
+        return;
     }
+
+    const [rServ, rAnim, rTurn, rSuc, rMs] = await Promise.allSettled([
+        fetch("/api/servicios"),
+        fetch("/api/animales"),
+        fetch("/api/turnos"),
+        fetch("/api/sucursales"),
+        fetch("/api/medico-servicios"),
+    ]);
+
+    const [dataServ, dataAnim, dataTurn, dataSuc, dataMs] = await Promise.all([
+        rServ.status === "fulfilled" ? leerJsonSeguro(rServ.value) : null,
+        rAnim.status === "fulfilled" ? leerJsonSeguro(rAnim.value) : null,
+        rTurn.status === "fulfilled" ? leerJsonSeguro(rTurn.value) : null,
+        rSuc.status === "fulfilled" ? leerJsonSeguro(rSuc.value) : null,
+        rMs.status === "fulfilled" ? leerJsonSeguro(rMs.value) : null,
+    ]);
+
+    const listaServicios: ServicioItem[] = Array.isArray(dataServ?.details)
+        ? dataServ.details
+        : [];
+    const listaMs: MedicoServicioItem[] = Array.isArray(dataMs?.details)
+        ? dataMs.details
+        : [];
+
+    setServicios(listaServicios);
+    setMedicoServicios(listaMs);
+
+    if (listaServicios.length > 0) {
+        setServicioId((prev) => {
+            if (prev) return prev;
+            const servicioConMedico = listaServicios.find((s) =>
+                listaMs.some((ms) => {
+                    const msServId =
+                        typeof ms.servicio === "string"
+                            ? ms.servicio
+                            : ms.servicio?._id;
+                    return (
+                        msServId === s._id &&
+                        typeof ms.medico !== "string" &&
+                        Boolean(ms.medico?._id)
+                    );
+                })
+            );
+            return servicioConMedico?._id ?? listaServicios[0]._id;
+        });
+    }
+
+    if (Array.isArray(dataAnim?.details)) {
+        setAnimales(dataAnim.details);
+        if (dataAnim.details.length > 0) {
+            setAnimalId((prev) => prev || dataAnim.details[0]._id);
+        }
+    }
+
+    if (Array.isArray(dataTurn?.details)) {
+        setTurnos(dataTurn.details);
+    }
+
+    if (Array.isArray(dataSuc?.details)) {
+        setSucursales(dataSuc.details);
+        if (dataSuc.details.length > 0) {
+            setSucursalId((prev) => prev || dataSuc.details[0]._id);
+        }
+    }
+}
 
     useEffect(() => {
         setFechaMinima(formatearFechaLocalISO(new Date()));

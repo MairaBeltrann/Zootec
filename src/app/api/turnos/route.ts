@@ -1,6 +1,9 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { handleApiRequest } from "@/backend/handlers/request";
 import { PropsResponse } from "@/shared/types/response";
+import "@/backend/models/animal";
+import "@/backend/models/usuario";
+import "@/backend/models/sucursal";
 import Turno from "@/backend/models/turno";
 import Servicio from "@/backend/models/servicio";
 import Transaccion from "@/backend/models/transaccion";

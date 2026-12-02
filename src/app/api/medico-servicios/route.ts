@@ -1,6 +1,10 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { handleApiRequest } from "@/backend/handlers/request";
 import { PropsResponse } from "@/shared/types/response";
+import "@/backend/models/medico";
+import "@/backend/models/usuario";
+import "@/backend/models/tipoProfesion";
+import "@/backend/models/servicio";
 import MedicoServicio from "@/backend/models/medicoServicio";
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
