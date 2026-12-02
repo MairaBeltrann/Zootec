@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, Suspense, useContext, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SignInButton, UserButton, useAuth, useUser } from "@clerk/nextjs";
@@ -130,13 +130,117 @@ const ACCESOS_RAPIDOS: AccesoRapido[] = [
     { href: "/servicios", label: "Servicios", roles: ["cliente", "admin"] },
     { href: "/turnos", label: "Turnos", roles: ["cliente", "medico", "admin"] },
     { href: "/mascotas", label: "Mascotas", roles: ["cliente", "admin"] },
-    { href: "/historias-clinicas", label: "Historias Clínicas", mobileLabel: "Historias", roles: ["cliente","medico", "admin"] },
+    { href: "/historias-clinicas", label: "Historias Clínicas", mobileLabel: "Historias", roles: ["cliente", "medico", "admin"] },
     { href: "/panel", label: "Panel", roles: ["admin"] },
     { href: "/mi-perfil-medico", label: "Perfil Médico", roles: ["medico", "admin"] },
 ];
 
-export function SesionProvider({ children }: { children: React.ReactNode }) {
+function esRutaActiva(pathname: string | null, href: string): boolean {
+    if (!pathname) return false;
+    return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+}
+
+function NavegacionConRuta({
+    enlacesVisibles,
+    isLoaded,
+    isSignedIn,
+    rolDb,
+}: {
+    enlacesVisibles: AccesoRapido[];
+    isLoaded: boolean;
+    isSignedIn: boolean;
+    rolDb: RolUsuario | undefined;
+}) {
     const pathname = usePathname();
+
+    return (
+        <>
+            <header className="fixed inset-x-0 top-0 z-50 border-b border-black/8 bg-white/85 backdrop-blur-md dark:border-white/[.145] dark:bg-black/85">
+                <div className="mx-auto flex h-10 sm:h-14 w-full max-w-[1600px] items-center justify-between gap-4 px-2 sm:px-10">
+                    <Link
+                        href="/"
+                        className="flex items-center gap-2.5 text-lg font-semibold tracking-tight text-sky-700 dark:text-sky-400"
+                    >
+                        <IconHuella className="h-5 w-5 text-teal-700 dark:text-teal-300" />
+                        <span>Zootec</span>
+                    </Link>
+
+                    <div className="flex items-center gap-5">
+                        <nav className="hidden items-center gap-4 overflow-x-auto text-sm font-medium text-zinc-600 dark:text-zinc-400 md:flex lg:gap-7">
+                            {enlacesVisibles.map((item) => {
+                                const activa = esRutaActiva(pathname, item.href);
+                                return (
+                                    <Link
+                                        key={item.href}
+                                        href={item.href}
+                                        className={`whitespace-nowrap transition-colors ${activa
+                                            ? "text-sky-700 dark:text-sky-400"
+                                            : "hover:text-sky-700 dark:hover:text-sky-400"
+                                            }`}
+                                    >
+                                        {item.label}
+                                    </Link>
+                                );
+                            })}
+                        </nav>
+
+                        <div className="flex items-center gap-3">
+                            {isLoaded && !isSignedIn && (
+                                <SignInButton mode="modal">
+                                    <button
+                                        type="button"
+                                        className="whitespace-nowrap rounded-full bg-foreground px-4 py-1.5 text-xs font-medium text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc]"
+                                    >
+                                        Ingresar con Google
+                                    </button>
+                                </SignInButton>
+                            )}
+
+                            {isLoaded && isSignedIn && (
+                                <div className="flex items-center gap-2.5">
+                                    {rolDb && (
+                                        <span className="hidden rounded-full border border-black/8 bg-zinc-50 px-2.5 py-0.5 font-mono text-[11px] text-teal-700 dark:border-white/[.145] dark:bg-white/4 dark:text-teal-300 sm:inline-block">
+                                            {rolDb}
+                                        </span>
+                                    )}
+                                    <UserButton />
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <nav
+                aria-label="Navegación móvil"
+                className="fixed inset-x-0 bottom-0 z-50 border-t border-black/8 bg-white/95 backdrop-blur-md dark:border-white/[.145] dark:bg-black/95 md:hidden"
+            >
+                <div className="mx-auto flex h-14 max-w-full items-center justify-around gap-1 overflow-x-auto px-2">
+                    {enlacesVisibles.map((item) => {
+                        const activa = esRutaActiva(pathname, item.href);
+                        return (
+                            <Link
+                                key={item.href}
+                                href={item.href}
+                                className={`flex min-w-[56px] flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-medium transition-colors ${activa
+                                    ? "bg-sky-500/12 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300"
+                                    : "text-zinc-600 hover:text-sky-700 dark:text-zinc-400 dark:hover:text-sky-400"
+                                    }`}
+                            >
+                                <IconoRuta href={item.href} className="h-5 w-5 shrink-0" />
+                                <span className="whitespace-nowrap leading-none">
+                                    {item.mobileLabel ?? item.label}
+                                </span>
+                            </Link>
+                        );
+                    })}
+                </div>
+            </nav>
+        </>
+    );
+}
+
+export function SesionProvider({ children }: { children: React.ReactNode }) {
     const { isLoaded: authLoaded, isSignedIn, userId } = useAuth();
     const { isLoaded: userLoaded, user } = useUser();
 
@@ -220,97 +324,16 @@ export function SesionProvider({ children }: { children: React.ReactNode }) {
 
     return (
         <SesionContext.Provider value={value}>
-            <header className="fixed inset-x-0 top-0 z-50 border-b border-black/8 bg-white/85 backdrop-blur-md dark:border-white/[.145] dark:bg-black/85">
-                <div className="mx-auto flex h-10 sm:h-14 w-full max-w-[1600px] items-center justify-between gap-4 px-2 sm:px-10">
-                    <Link
-                        href="/"
-                        className="flex items-center gap-2.5 text-lg font-semibold tracking-tight text-sky-700 dark:text-sky-400"
-                    >
-                        <IconHuella className="h-5 w-5 text-teal-700 dark:text-teal-300" />
-                        <span>Zootec</span>
-                    </Link>
-
-                    <div className="flex items-center gap-5">
-                        <nav className="hidden items-center gap-4 overflow-x-auto text-sm font-medium text-zinc-600 dark:text-zinc-400 md:flex lg:gap-7">
-                            {enlacesVisibles.map((item) => {
-                                const activa =
-                                    item.href === "/"
-                                        ? pathname === "/"
-                                        : pathname === item.href ||
-                                        pathname?.startsWith(`${item.href}/`);
-                                return (
-                                    <Link
-                                        key={item.href}
-                                        href={item.href}
-                                        className={`whitespace-nowrap transition-colors ${activa
-                                            ? "text-sky-700 dark:text-sky-400"
-                                            : "hover:text-sky-700 dark:hover:text-sky-400"
-                                            }`}
-                                    >
-                                        {item.label}
-                                    </Link>
-                                );
-                            })}
-                        </nav>
-
-                        <div className="flex items-center gap-3">
-                            {isLoaded && !isSignedIn && (
-                                <SignInButton mode="modal">
-                                    <button
-                                        type="button"
-                                        className="whitespace-nowrap rounded-full bg-foreground px-4 py-1.5 text-xs font-medium text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc]"
-                                    >
-                                        Ingresar con Google
-                                    </button>
-                                </SignInButton>
-                            )}
-
-                            {isLoaded && isSignedIn && (
-                                <div className="flex items-center gap-2.5">
-                                    {usuarioDb?.rol && (
-                                        <span className="hidden rounded-full border border-black/8 bg-zinc-50 px-2.5 py-0.5 font-mono text-[11px] text-teal-700 dark:border-white/[.145] dark:bg-white/4 dark:text-teal-300 sm:inline-block">
-                                            {usuarioDb.rol}
-                                        </span>
-                                    )}
-                                    <UserButton />
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                </div>
-            </header>
+            <Suspense fallback={null}>
+                <NavegacionConRuta
+                    enlacesVisibles={enlacesVisibles}
+                    isLoaded={isLoaded}
+                    isSignedIn={Boolean(isSignedIn)}
+                    rolDb={usuarioDb?.rol}
+                />
+            </Suspense>
 
             <div className="pb-20 md:pb-0">{children}</div>
-
-            <nav
-                aria-label="Navegación móvil"
-                className="fixed inset-x-0 bottom-0 z-50 border-t border-black/8 bg-white/95 backdrop-blur-md dark:border-white/[.145] dark:bg-black/95 md:hidden"
-            >
-                <div className="mx-auto flex h-14 max-w-full items-center justify-around gap-1 overflow-x-auto px-2">
-                    {enlacesVisibles.map((item) => {
-                        const activa =
-                            item.href === "/"
-                                ? pathname === "/"
-                                : pathname === item.href ||
-                                pathname?.startsWith(`${item.href}/`);
-                        return (
-                            <Link
-                                key={item.href}
-                                href={item.href}
-                                className={`flex min-w-[56px] flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-medium transition-colors ${activa
-                                    ? "bg-sky-500/12 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300"
-                                    : "text-zinc-600 hover:text-sky-700 dark:text-zinc-400 dark:hover:text-sky-400"
-                                    }`}
-                            >
-                                <IconoRuta href={item.href} className="h-5 w-5 shrink-0" />
-                                <span className="whitespace-nowrap leading-none">
-                                    {item.mobileLabel ?? item.label}
-                                </span>
-                            </Link>
-                        );
-                    })}
-                </div>
-            </nav>
         </SesionContext.Provider>
     );
 }

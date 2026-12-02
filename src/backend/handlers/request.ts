@@ -78,18 +78,28 @@ export async function handleApiRequest(props: IApiRequest): Promise<NextResponse
 
         const result = await processRequest({ usuario: usuarioAutenticado });
         return sendApiResponse(result);
-    } catch (error: any) {
-        if (error?.code === 11000) {
+    } catch (error: unknown) {
+        const err = error as { code?: number; name?: string; digest?: string; message?: string };
+
+        if (
+            err?.digest === "HANGING_PROMISE_REJECTION" ||
+            err?.digest?.startsWith("NEXT_") ||
+            err?.message?.includes("During prerendering")
+        ) {
+            throw error;
+        }
+
+        if (err?.code === 11000) {
             return sendApiResponse({
                 status: 400,
                 info: { message: "Registro duplicado" },
             });
         }
 
-        if (error?.name === "ValidationError") {
+        if (err?.name === "ValidationError") {
             return sendApiResponse({
                 status: 400,
-                info: { message: error.message },
+                info: { message: err.message ?? "Error de validación" },
             });
         }
 
