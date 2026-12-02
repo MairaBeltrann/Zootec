@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useSesion } from "@/frontend/context/sesion/provider";
+import SelectorEspecie from "./select";
 
 interface TipoAnimalItem {
     _id: string;
@@ -180,20 +181,11 @@ export default function MascotasCliente() {
                         </label>
 
                         <label className="flex flex-col gap-1 text-xs font-medium">
-                            Tipo de animal
-                            <select
-                                required
+                            <SelectorEspecie
+                                tipos={tiposAnimal}
                                 value={tipoAnimal}
-                                onChange={(e) => setTipoAnimal(e.target.value)}
-                                className="h-10 rounded-lg border border-black/[.12] bg-transparent px-3 text-sm dark:border-white/[.16]"
-                            >
-                                <option value="">Seleccionar especie</option>
-                                {tiposAnimal.map((tipo) => (
-                                    <option key={tipo._id} value={tipo._id}>
-                                        {tipo.especie}
-                                    </option>
-                                ))}
-                            </select>
+                                onChange={(id) => setTipoAnimal(id)}
+                            />
                         </label>
 
                         {puedeElegirDuenio ? (
