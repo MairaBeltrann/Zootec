@@ -53,16 +53,25 @@ interface TurnoItem {
     estado: string;
     notas?: string;
     medico?:
-        | string
-        | {
-              _id: string;
-              usuario?: string | { _id?: string; nombre?: string; apellido?: string };
-          };
+    | string
+    | {
+        _id: string;
+        usuario?: string | { _id?: string; nombre?: string; apellido?: string };
+    };
     animal?: { _id?: string; nombre?: string; raza?: string };
     servicio?: { nombre?: string; precio?: number; porcentajeReserva?: number };
     sucursal?: { nombre?: string };
     usuario?: { nombre?: string; apellido?: string; telefono?: string };
 }
+
+const NOMBRES_DIA_CORTO: Record<number, string> = {
+    1: "Lun",
+    2: "Mar",
+    3: "Mié",
+    4: "Jue",
+    5: "Vie",
+    6: "Sáb",
+};
 
 function aMinutos(hhmm: string): number {
     const [h, m] = hhmm.split(":").map(Number);
@@ -73,6 +82,60 @@ function aHoraTexto(minutos: number): string {
     const h = Math.floor(minutos / 60);
     const m = minutos % 60;
     return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
+
+function formatearFechaLocalISO(date: Date): string {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, "0");
+    const d = String(date.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+}
+
+function calcularSlotsParaFecha(params: {
+    fechaStr: string;
+    reglasDia: HorarioRegla[];
+    duracion: number;
+    medicoId: string;
+    turnos: TurnoItem[];
+}): string[] {
+    const { fechaStr, reglasDia, duracion, medicoId, turnos } = params;
+    if (!fechaStr || reglasDia.length === 0) return [];
+
+    const diaInicio = new Date(`${fechaStr}T00:00:00`).getTime();
+    const diaFin = new Date(`${fechaStr}T23:59:59`).getTime();
+
+    const ocupados = turnos
+        .filter((t) => {
+            const tMedicoId = typeof t.medico === "string" ? t.medico : t.medico?._id;
+            if (tMedicoId !== medicoId || t.estado === "cancelado") return false;
+            const inicio = new Date(t.fechaHora).getTime();
+            const fin = inicio + (t.duracionMin || duracion) * 60_000;
+            return fin > diaInicio && inicio < diaFin;
+        })
+        .map((t) => {
+            const inicioDate = new Date(t.fechaHora);
+            const startMin = inicioDate.getHours() * 60 + inicioDate.getMinutes();
+            const endMin = startMin + (t.duracionMin || duracion);
+            return { startMin, endMin };
+        });
+
+    const slots: string[] = [];
+    for (const regla of reglasDia) {
+        const inicioRango = aMinutos(regla.horaInicio);
+        const finRango = aMinutos(regla.horaFin);
+
+        for (let cursor = inicioRango; cursor + duracion <= finRango; cursor += duracion) {
+            const slotFin = cursor + duracion;
+            const choca = ocupados.some(
+                (o) => cursor < o.endMin && slotFin > o.startMin
+            );
+            if (!choca) {
+                slots.push(aHoraTexto(cursor));
+            }
+        }
+    }
+
+    return slots;
 }
 
 function etiquetaEstado(estado: string): string {
@@ -93,6 +156,8 @@ function etiquetaEstado(estado: string): string {
 export default function TurnosCliente() {
     const { rol, usuarioDb } = useSesion();
     const esMedico = rol === "medico";
+
+    const [fechaMinima, setFechaMinima] = useState("");
 
     const [servicios, setServicios] = useState<ServicioItem[]>([]);
     const [animales, setAnimales] = useState<AnimalItem[]>([]);
@@ -141,8 +206,41 @@ export default function TurnosCliente() {
         return Array.from(mapa.values());
     }, [medicoServicios, servicioId]);
 
+    const vinculoActivo = useMemo(() => {
+        if (!medicoId || !servicioId) return null;
+        return (
+            medicoServicios.find((ms) => {
+                const msMedicoId =
+                    typeof ms.medico === "string" ? ms.medico : ms.medico?._id;
+                const msServId =
+                    typeof ms.servicio === "string" ? ms.servicio : ms.servicio?._id;
+                return msMedicoId === medicoId && msServId === servicioId;
+            }) ?? null
+        );
+    }, [medicoId, servicioId, medicoServicios]);
+
+    const diasAtencionMedico = useMemo(() => {
+        if (!vinculoActivo) return [];
+        const ordenados = [...vinculoActivo.horarios]
+            .filter((h) => h.diaSemana >= 1 && h.diaSemana <= 6)
+            .sort((a, b) => a.diaSemana - b.diaSemana);
+
+        const porDia = new Map<number, string[]>();
+        for (const regla of ordenados) {
+            const rangos = porDia.get(regla.diaSemana) ?? [];
+            rangos.push(`${regla.horaInicio}–${regla.horaFin}`);
+            porDia.set(regla.diaSemana, rangos);
+        }
+
+        return Array.from(porDia.entries()).map(([diaSemana, rangos]) => ({
+            diaSemana,
+            etiqueta: NOMBRES_DIA_CORTO[diaSemana] ?? "",
+            rangos,
+        }));
+    }, [vinculoActivo]);
+
     const horariosDisponibles = useMemo(() => {
-        if (!fecha || !medicoId || !servicioSeleccionado) return [];
+        if (!fecha || !medicoId || !servicioSeleccionado || !vinculoActivo) return [];
 
         const fechaBase = new Date(`${fecha}T00:00:00`);
         if (Number.isNaN(fechaBase.getTime())) return [];
@@ -150,52 +248,82 @@ export default function TurnosCliente() {
         const diaSemana = fechaBase.getDay();
         if (diaSemana === 0) return [];
 
-        const vinculo = medicoServicios.find((ms) => {
-            const msMedicoId = typeof ms.medico === "string" ? ms.medico : ms.medico?._id;
-            const msServId =
-                typeof ms.servicio === "string" ? ms.servicio : ms.servicio?._id;
-            return msMedicoId === medicoId && msServId === servicioId;
-        });
-        if (!vinculo) return [];
-
-        const reglasDia = vinculo.horarios.filter((h) => h.diaSemana === diaSemana);
+        const reglasDia = vinculoActivo.horarios.filter((h) => h.diaSemana === diaSemana);
         const duracion = servicioSeleccionado.duracionMin || 30;
 
-        const ocupados = turnos
-            .filter((t) => {
-                const tMedicoId = typeof t.medico === "string" ? t.medico : t.medico?._id;
-                if (tMedicoId !== medicoId || t.estado === "cancelado") return false;
-                const inicio = new Date(t.fechaHora).getTime();
-                const fin = inicio + (t.duracionMin || duracion) * 60_000;
-                const diaInicio = new Date(`${fecha}T00:00:00`).getTime();
-                const diaFin = new Date(`${fecha}T23:59:59`).getTime();
-                return fin > diaInicio && inicio < diaFin;
-            })
-            .map((t) => {
-                const inicioDate = new Date(t.fechaHora);
-                const startMin = inicioDate.getHours() * 60 + inicioDate.getMinutes();
-                const endMin = startMin + (t.duracionMin || duracion);
-                return { startMin, endMin };
-            });
+        let slots = calcularSlotsParaFecha({
+            fechaStr: fecha,
+            reglasDia,
+            duracion,
+            medicoId,
+            turnos,
+        });
 
-        const slots: string[] = [];
-        for (const regla of reglasDia) {
-            const inicioRango = aMinutos(regla.horaInicio);
-            const finRango = aMinutos(regla.horaFin);
-
-            for (let cursor = inicioRango; cursor + duracion <= finRango; cursor += duracion) {
-                const slotFin = cursor + duracion;
-                const choca = ocupados.some(
-                    (o) => cursor < o.endMin && slotFin > o.startMin
-                );
-                if (!choca) {
-                    slots.push(aHoraTexto(cursor));
-                }
-            }
+        const hoyStr = formatearFechaLocalISO(new Date());
+        if (fecha === hoyStr) {
+            const ahoraMinutos = new Date().getHours() * 60 + new Date().getMinutes();
+            slots = slots.filter((hora) => aMinutos(hora) > ahoraMinutos);
         }
 
         return slots;
-    }, [fecha, medicoId, servicioSeleccionado, servicioId, medicoServicios, turnos]);
+    }, [fecha, medicoId, servicioSeleccionado, vinculoActivo, turnos]);
+
+    const proximasFechasDisponibles = useMemo(() => {
+        if (!medicoId || !servicioSeleccionado || !vinculoActivo) return [];
+
+        const duracion = servicioSeleccionado.duracionMin || 30;
+        const hoyStr = formatearFechaLocalISO(new Date());
+        const ahoraMinutos = new Date().getHours() * 60 + new Date().getMinutes();
+        const opciones: {
+            iso: string;
+            diaCorto: string;
+            diaNumero: string;
+            mesCorto: string;
+            slotsCount: number;
+        }[] = [];
+
+        const cursorFecha = new Date();
+        cursorFecha.setHours(0, 0, 0, 0);
+
+        for (let i = 0; i < 30 && opciones.length < 8; i++) {
+            const diaSemana = cursorFecha.getDay();
+            const iso = formatearFechaLocalISO(cursorFecha);
+            const reglasDia =
+                diaSemana === 0
+                    ? []
+                    : vinculoActivo.horarios.filter((h) => h.diaSemana === diaSemana);
+
+            if (reglasDia.length > 0) {
+                let slots = calcularSlotsParaFecha({
+                    fechaStr: iso,
+                    reglasDia,
+                    duracion,
+                    medicoId,
+                    turnos,
+                });
+
+                if (iso === hoyStr) {
+                    slots = slots.filter((hora) => aMinutos(hora) > ahoraMinutos);
+                }
+
+                if (slots.length > 0) {
+                    opciones.push({
+                        iso,
+                        diaCorto: NOMBRES_DIA_CORTO[diaSemana] ?? "",
+                        diaNumero: String(cursorFecha.getDate()).padStart(2, "0"),
+                        mesCorto: cursorFecha.toLocaleDateString("es-AR", {
+                            month: "short",
+                        }),
+                        slotsCount: slots.length,
+                    });
+                }
+            }
+
+            cursorFecha.setDate(cursorFecha.getDate() + 1);
+        }
+
+        return opciones;
+    }, [medicoId, servicioSeleccionado, vinculoActivo, turnos]);
 
     const turnosDelMedico = useMemo(() => {
         if (!esMedico) return turnos;
@@ -333,6 +461,10 @@ export default function TurnosCliente() {
     }
 
     useEffect(() => {
+        setFechaMinima(formatearFechaLocalISO(new Date()));
+    }, []);
+
+    useEffect(() => {
         cargarDatos();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [esMedico]);
@@ -351,7 +483,21 @@ export default function TurnosCliente() {
 
     useEffect(() => {
         if (esMedico) return;
-        setHoraSlot(horariosDisponibles[0] ?? "");
+        if (proximasFechasDisponibles.length === 0) {
+            setFecha("");
+            return;
+        }
+        const sigueValida = proximasFechasDisponibles.some((f) => f.iso === fecha);
+        if (!sigueValida) {
+            setFecha(proximasFechasDisponibles[0].iso);
+        }
+    }, [esMedico, proximasFechasDisponibles, fecha]);
+
+    useEffect(() => {
+        if (esMedico) return;
+        setHoraSlot((prev) =>
+            prev && horariosDisponibles.includes(prev) ? prev : horariosDisponibles[0] ?? ""
+        );
     }, [esMedico, horariosDisponibles]);
 
     async function cambiarEstadoTurno(turnoId: string, nuevoEstado: string, textoExito: string) {
@@ -458,33 +604,30 @@ export default function TurnosCliente() {
                             <button
                                 type="button"
                                 onClick={() => setFiltroEstadoMedico("activos")}
-                                className={`rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
-                                    filtroEstadoMedico === "activos"
-                                        ? "bg-sky-700 text-white dark:bg-sky-500"
-                                        : "border border-black/[.12] bg-white text-zinc-700 dark:border-white/[.16] dark:bg-zinc-950 dark:text-zinc-300"
-                                }`}
+                                className={`rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${filtroEstadoMedico === "activos"
+                                    ? "bg-sky-700 text-white dark:bg-sky-500"
+                                    : "border border-black/[.12] bg-white text-zinc-700 dark:border-white/[.16] dark:bg-zinc-950 dark:text-zinc-300"
+                                    }`}
                             >
                                 En espera / Llamados
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setFiltroEstadoMedico("atendidos")}
-                                className={`rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
-                                    filtroEstadoMedico === "atendidos"
-                                        ? "bg-sky-700 text-white dark:bg-sky-500"
-                                        : "border border-black/[.12] bg-white text-zinc-700 dark:border-white/[.16] dark:bg-zinc-950 dark:text-zinc-300"
-                                }`}
+                                className={`rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${filtroEstadoMedico === "atendidos"
+                                    ? "bg-sky-700 text-white dark:bg-sky-500"
+                                    : "border border-black/[.12] bg-white text-zinc-700 dark:border-white/[.16] dark:bg-zinc-950 dark:text-zinc-300"
+                                    }`}
                             >
                                 Atendidos
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setFiltroEstadoMedico("todos")}
-                                className={`rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
-                                    filtroEstadoMedico === "todos"
-                                        ? "bg-sky-700 text-white dark:bg-sky-500"
-                                        : "border border-black/[.12] bg-white text-zinc-700 dark:border-white/[.16] dark:bg-zinc-950 dark:text-zinc-300"
-                                }`}
+                                className={`rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${filtroEstadoMedico === "todos"
+                                    ? "bg-sky-700 text-white dark:bg-sky-500"
+                                    : "border border-black/[.12] bg-white text-zinc-700 dark:border-white/[.16] dark:bg-zinc-950 dark:text-zinc-300"
+                                    }`}
                             >
                                 Todos ({turnosDelMedico.length})
                             </button>
@@ -635,11 +778,10 @@ export default function TurnosCliente() {
                                 return (
                                     <div
                                         key={turno._id}
-                                        className={`flex flex-col justify-between gap-3 rounded-xl border p-4 ${
-                                            estaActivo
-                                                ? "border-sky-500/40 bg-sky-500/[.04] dark:border-sky-400/40"
-                                                : "border-black/[.08] dark:border-white/[.145]"
-                                        }`}
+                                        className={`flex flex-col justify-between gap-3 rounded-xl border p-4 ${estaActivo
+                                            ? "border-sky-500/40 bg-sky-500/[.04] dark:border-sky-400/40"
+                                            : "border-black/[.08] dark:border-white/[.145]"
+                                            }`}
                                     >
                                         <div className="flex flex-col gap-1.5">
                                             <div className="flex items-center justify-between gap-2">
@@ -840,12 +982,78 @@ export default function TurnosCliente() {
                             </label>
                         </div>
 
+                        <div className="flex flex-col gap-2 rounded-xl border border-black/[.08] bg-zinc-50/80 p-3.5 dark:border-white/[.12] dark:bg-white/[.02]">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                                    Días que atiende el médico
+                                </span>
+                                {diasAtencionMedico.length > 0 ? (
+                                    <div className="flex flex-wrap gap-1.5">
+                                        {diasAtencionMedico.map((d) => (
+                                            <span
+                                                key={d.diaSemana}
+                                                title={d.rangos.join(", ")}
+                                                className="rounded-full bg-sky-500/15 px-2.5 py-0.5 font-mono text-[11px] font-medium text-sky-700 dark:text-sky-300"
+                                            >
+                                                {d.etiqueta} ({d.rangos.join(" / ")})
+                                            </span>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                                        Sin días configurados para este servicio
+                                    </span>
+                                )}
+                            </div>
+
+                            {proximasFechasDisponibles.length > 0 && (
+                                <div className="flex flex-col gap-1.5 pt-1">
+                                    <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                                        Selección rápida de próximas fechas con turnos libres:
+                                    </span>
+                                    <div className="flex gap-2 overflow-x-auto pb-1">
+                                        {proximasFechasDisponibles.map((op) => {
+                                            const activa = fecha === op.iso;
+                                            return (
+                                                <button
+                                                    key={op.iso}
+                                                    type="button"
+                                                    onClick={() => setFecha(op.iso)}
+                                                    className={`flex shrink-0 flex-col items-center rounded-xl border px-3 py-2 text-left transition-colors ${activa
+                                                        ? "border-sky-600 bg-sky-700 text-white dark:border-sky-400 dark:bg-sky-500 dark:text-black"
+                                                        : "border-black/[.1] bg-white text-zinc-800 hover:border-sky-500/50 dark:border-white/[.14] dark:bg-zinc-950 dark:text-zinc-200"
+                                                        }`}
+                                                >
+                                                    <span className="text-[10px] uppercase opacity-80">
+                                                        {op.diaCorto}
+                                                    </span>
+                                                    <span className="font-mono text-sm font-semibold">
+                                                        {op.diaNumero} {op.mesCorto}
+                                                    </span>
+                                                    <span
+                                                        className={`text-[10px] ${activa
+                                                            ? "text-white/90 dark:text-black/80"
+                                                            : "text-teal-700 dark:text-teal-300"
+                                                            }`}
+                                                    >
+                                                        {op.slotsCount}{" "}
+                                                        {op.slotsCount === 1 ? "cupo" : "cupos"}
+                                                    </span>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700 dark:text-zinc-300">
                                 Fecha (lunes a sábado)
                                 <input
                                     type="date"
                                     required
+                                    min={fechaMinima || undefined}
                                     value={fecha}
                                     onChange={(e) => setFecha(e.target.value)}
                                     className="h-10 rounded-lg border border-black/[.12] bg-transparent px-3 text-sm dark:border-white/[.16]"
@@ -865,8 +1073,8 @@ export default function TurnosCliente() {
                                         {!fecha
                                             ? "Elegí una fecha..."
                                             : horariosDisponibles.length > 0
-                                              ? "Seleccionar hora..."
-                                              : "Sin horarios libres"}
+                                                ? "Seleccionar hora..."
+                                                : "Sin horarios libres"}
                                     </option>
                                     {horariosDisponibles.map((slot) => (
                                         <option key={slot} value={slot}>
