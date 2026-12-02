@@ -63,16 +63,16 @@ export default function Home() {
 
                         <div className="flex flex-col gap-3 pt-2 text-sm font-medium sm:flex-row">
                             <Link
-                                href="/turnos"
+                                href="/mascotas"
                                 className="flex h-11 items-center justify-center rounded-full bg-foreground px-6 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc]"
                             >
-                                Reservar turno
+                                Agrega tu mascota
                             </Link>
                             <Link
-                                href="/mascotas"
+                                href="/turnos"
                                 className="flex h-11 items-center justify-center rounded-full border border-black/[.08] px-6 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a]"
                             >
-                                Mis mascotas
+                                Reservar turno
                             </Link>
                         </div>
                     </div>

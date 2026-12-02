@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useSesion } from "@/frontend/context/sesion/provider";
 
 interface ServicioItem {
@@ -28,7 +29,7 @@ interface MedicoDoc {
     _id: string;
     activo?: boolean;
     matricula?: string;
-    usuario?: { nombre?: string; apellido?: string };
+    usuario?: string | { _id?: string; nombre?: string; apellido?: string };
     tipoProfesion?: { nombre?: string };
 }
 
@@ -51,11 +52,16 @@ interface TurnoItem {
     duracionMin: number;
     estado: string;
     notas?: string;
-    medico?: string | { _id: string; usuario?: { nombre?: string; apellido?: string } };
-    animal?: { nombre?: string; raza?: string };
+    medico?:
+        | string
+        | {
+              _id: string;
+              usuario?: string | { _id?: string; nombre?: string; apellido?: string };
+          };
+    animal?: { _id?: string; nombre?: string; raza?: string };
     servicio?: { nombre?: string; precio?: number; porcentajeReserva?: number };
     sucursal?: { nombre?: string };
-    usuario?: { nombre?: string; apellido?: string };
+    usuario?: { nombre?: string; apellido?: string; telefono?: string };
 }
 
 function aMinutos(hhmm: string): number {
@@ -69,14 +75,31 @@ function aHoraTexto(minutos: number): string {
     return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 }
 
+function etiquetaEstado(estado: string): string {
+    switch (estado) {
+        case "confirmado":
+            return "Llamado / En atención";
+        case "completado":
+            return "Atendido";
+        case "cancelado":
+            return "Cancelado";
+        case "ausente":
+            return "Ausente";
+        default:
+            return "Pendiente";
+    }
+}
+
 export default function TurnosCliente() {
-    const { usuarioDb } = useSesion();
+    const { rol, usuarioDb } = useSesion();
+    const esMedico = rol === "medico";
 
     const [servicios, setServicios] = useState<ServicioItem[]>([]);
     const [animales, setAnimales] = useState<AnimalItem[]>([]);
     const [medicoServicios, setMedicoServicios] = useState<MedicoServicioItem[]>([]);
     const [sucursales, setSucursales] = useState<SucursalItem[]>([]);
     const [turnos, setTurnos] = useState<TurnoItem[]>([]);
+    const [miMedicoId, setMiMedicoId] = useState<string | null>(null);
 
     const [animalId, setAnimalId] = useState("");
     const [servicioId, setServicioId] = useState("");
@@ -85,6 +108,11 @@ export default function TurnosCliente() {
     const [fecha, setFecha] = useState("");
     const [horaSlot, setHoraSlot] = useState("");
     const [notas, setNotas] = useState("");
+
+    const [filtroEstadoMedico, setFiltroEstadoMedico] = useState<
+        "activos" | "todos" | "atendidos"
+    >("activos");
+    const [actualizandoTurnoId, setActualizandoTurnoId] = useState<string | null>(null);
 
     const [mensaje, setMensaje] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -169,8 +197,73 @@ export default function TurnosCliente() {
         return slots;
     }, [fecha, medicoId, servicioSeleccionado, servicioId, medicoServicios, turnos]);
 
+    const turnosDelMedico = useMemo(() => {
+        if (!esMedico) return turnos;
+
+        const filtrados = turnos.filter((t) => {
+            if (!t.medico) return true;
+            if (typeof t.medico === "string") {
+                return miMedicoId ? t.medico === miMedicoId : true;
+            }
+            const coincidePerfilMedico = miMedicoId ? t.medico._id === miMedicoId : false;
+            const usuarioDelTurno =
+                typeof t.medico.usuario === "string"
+                    ? t.medico.usuario
+                    : t.medico.usuario?._id;
+            const coincideUsuario = usuarioDb?._id
+                ? usuarioDelTurno === usuarioDb._id
+                : false;
+
+            if (!miMedicoId && !usuarioDb?._id) return true;
+            return coincidePerfilMedico || coincideUsuario;
+        });
+
+        return [...filtrados].sort(
+            (a, b) => new Date(a.fechaHora).getTime() - new Date(b.fechaHora).getTime()
+        );
+    }, [esMedico, turnos, miMedicoId, usuarioDb?._id]);
+
+    const turnoEnAtencion = useMemo(
+        () => turnosDelMedico.find((t) => t.estado === "confirmado") ?? null,
+        [turnosDelMedico]
+    );
+
+    const siguienteTurnoPendiente = useMemo(
+        () => turnosDelMedico.find((t) => t.estado === "pendiente") ?? null,
+        [turnosDelMedico]
+    );
+
+    const turnosVisiblesMedico = useMemo(() => {
+        if (filtroEstadoMedico === "todos") return turnosDelMedico;
+        if (filtroEstadoMedico === "atendidos") {
+            return turnosDelMedico.filter((t) => t.estado === "completado");
+        }
+        return turnosDelMedico.filter(
+            (t) => t.estado === "pendiente" || t.estado === "confirmado"
+        );
+    }, [turnosDelMedico, filtroEstadoMedico]);
+
     async function cargarDatos() {
         try {
+            if (esMedico) {
+                const [resTurn, resMiMed] = await Promise.all([
+                    fetch("/api/turnos"),
+                    fetch("/api/mi-medico"),
+                ]);
+                const [dataTurn, dataMiMed] = await Promise.all([
+                    resTurn.json(),
+                    resMiMed.json(),
+                ]);
+
+                if (Array.isArray(dataTurn?.details)) {
+                    setTurnos(dataTurn.details);
+                }
+                if (dataMiMed?.details?._id) {
+                    setMiMedicoId(dataMiMed.details._id);
+                }
+                return;
+            }
+
             const [resServ, resAnim, resTurn, resSuc, resMs] = await Promise.all([
                 fetch("/api/servicios"),
                 fetch("/api/animales"),
@@ -206,7 +299,11 @@ export default function TurnosCliente() {
                                 typeof ms.servicio === "string"
                                     ? ms.servicio
                                     : ms.servicio?._id;
-                            return msServId === s._id && typeof ms.medico !== "string" && Boolean(ms.medico?._id);
+                            return (
+                                msServId === s._id &&
+                                typeof ms.medico !== "string" &&
+                                Boolean(ms.medico?._id)
+                            );
                         })
                     );
                     return servicioConMedico?._id ?? listaServicios[0]._id;
@@ -231,15 +328,17 @@ export default function TurnosCliente() {
                 }
             }
         } catch {
-            setError("No se pudieron cargar los datos iniciales de turnos.");
+            setError("No se pudieron cargar los datos de turnos.");
         }
     }
 
     useEffect(() => {
         cargarDatos();
-    }, []);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [esMedico]);
 
     useEffect(() => {
+        if (esMedico) return;
         if (medicosDisponibles.length === 0) {
             setMedicoId("");
             return;
@@ -248,11 +347,38 @@ export default function TurnosCliente() {
         if (!sigueDisponible) {
             setMedicoId(medicosDisponibles[0]._id);
         }
-    }, [medicosDisponibles, medicoId]);
+    }, [esMedico, medicosDisponibles, medicoId]);
 
     useEffect(() => {
+        if (esMedico) return;
         setHoraSlot(horariosDisponibles[0] ?? "");
-    }, [horariosDisponibles]);
+    }, [esMedico, horariosDisponibles]);
+
+    async function cambiarEstadoTurno(turnoId: string, nuevoEstado: string, textoExito: string) {
+        setMensaje(null);
+        setError(null);
+        setActualizandoTurnoId(turnoId);
+
+        try {
+            const res = await fetch(`/api/turnos/${turnoId}`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ estado: nuevoEstado }),
+            });
+            const data = await res.json();
+
+            if (!res.ok) {
+                setError(data?.info?.message || "No se pudo actualizar el estado del turno.");
+            } else {
+                setMensaje(data?.info?.message || textoExito);
+                await cargarDatos();
+            }
+        } catch {
+            setError("Error de red al actualizar el turno.");
+        } finally {
+            setActualizandoTurnoId(null);
+        }
+    }
 
     async function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
@@ -311,6 +437,307 @@ export default function TurnosCliente() {
         } finally {
             setEnviando(false);
         }
+    }
+
+    if (esMedico) {
+        return (
+            <div className="flex min-h-screen flex-col bg-zinc-50 font-sans dark:bg-black">
+                <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-8 px-6 pt-28 pb-16 sm:px-10">
+                    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+                        <div className="flex flex-col gap-2">
+                            <h1 className="text-3xl font-semibold tracking-tight text-sky-700 dark:text-sky-400">
+                                Sala de atención y llamado de turnos
+                            </h1>
+                            <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                                Llamá al siguiente paciente en espera, marcá consultas atendidas y
+                                registrá evoluciones clínicas.
+                            </p>
+                        </div>
+
+                        <div className="flex flex-wrap gap-2">
+                            <button
+                                type="button"
+                                onClick={() => setFiltroEstadoMedico("activos")}
+                                className={`rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
+                                    filtroEstadoMedico === "activos"
+                                        ? "bg-sky-700 text-white dark:bg-sky-500"
+                                        : "border border-black/[.12] bg-white text-zinc-700 dark:border-white/[.16] dark:bg-zinc-950 dark:text-zinc-300"
+                                }`}
+                            >
+                                En espera / Llamados
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setFiltroEstadoMedico("atendidos")}
+                                className={`rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
+                                    filtroEstadoMedico === "atendidos"
+                                        ? "bg-sky-700 text-white dark:bg-sky-500"
+                                        : "border border-black/[.12] bg-white text-zinc-700 dark:border-white/[.16] dark:bg-zinc-950 dark:text-zinc-300"
+                                }`}
+                            >
+                                Atendidos
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setFiltroEstadoMedico("todos")}
+                                className={`rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
+                                    filtroEstadoMedico === "todos"
+                                        ? "bg-sky-700 text-white dark:bg-sky-500"
+                                        : "border border-black/[.12] bg-white text-zinc-700 dark:border-white/[.16] dark:bg-zinc-950 dark:text-zinc-300"
+                                }`}
+                            >
+                                Todos ({turnosDelMedico.length})
+                            </button>
+                        </div>
+                    </div>
+
+                    {error && (
+                        <p className="rounded-xl bg-red-500/10 px-4 py-3 text-xs text-red-600 dark:text-red-400">
+                            {error}
+                        </p>
+                    )}
+                    {mensaje && (
+                        <p className="rounded-xl bg-teal-500/10 px-4 py-3 text-xs text-teal-700 dark:text-teal-300">
+                            {mensaje}
+                        </p>
+                    )}
+
+                    <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-sky-500/30 bg-white p-6 dark:border-sky-400/30 dark:bg-zinc-950/70">
+                            <div className="flex flex-col gap-2">
+                                <span className="w-fit rounded-full bg-sky-500/15 px-3 py-1 font-mono text-xs font-medium text-sky-700 dark:text-sky-300">
+                                    Llamando ahora
+                                </span>
+                                {turnoEnAtencion ? (
+                                    <>
+                                        <h2 className="text-xl font-semibold text-zinc-900 dark:text-zinc-100">
+                                            {turnoEnAtencion.animal?.nombre ?? "Mascota"} —{" "}
+                                            {turnoEnAtencion.servicio?.nombre ?? "Consulta"}
+                                        </h2>
+                                        <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                                            Tutor:{" "}
+                                            <strong>
+                                                {turnoEnAtencion.usuario?.nombre ?? ""}{" "}
+                                                {turnoEnAtencion.usuario?.apellido ?? ""}
+                                            </strong>{" "}
+                                            {turnoEnAtencion.sucursal?.nombre
+                                                ? `· ${turnoEnAtencion.sucursal.nombre}`
+                                                : ""}
+                                        </p>
+                                        <p className="font-mono text-xs text-zinc-500 dark:text-zinc-400">
+                                            {new Date(turnoEnAtencion.fechaHora).toLocaleString("es-AR")}
+                                        </p>
+                                        {turnoEnAtencion.notas && (
+                                            <p className="mt-1 rounded-lg bg-zinc-100 px-3 py-2 text-xs text-zinc-700 dark:bg-white/[.05] dark:text-zinc-300">
+                                                {turnoEnAtencion.notas}
+                                            </p>
+                                        )}
+                                    </>
+                                ) : (
+                                    <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                                        No hay ningún turno llamado en este momento.
+                                    </p>
+                                )}
+                            </div>
+
+                            {turnoEnAtencion && (
+                                <div className="flex flex-wrap gap-3 pt-2">
+                                    <button
+                                        type="button"
+                                        disabled={actualizandoTurnoId === turnoEnAtencion._id}
+                                        onClick={() =>
+                                            cambiarEstadoTurno(
+                                                turnoEnAtencion._id,
+                                                "completado",
+                                                "Turno marcado como atendido."
+                                            )
+                                        }
+                                        className="rounded-full bg-teal-700 px-5 py-2 text-xs font-medium text-white transition-colors hover:bg-teal-800 disabled:opacity-50 dark:bg-teal-500 dark:text-black"
+                                    >
+                                        Marcar como atendido
+                                    </button>
+                                    <Link
+                                        href="/historias-clinicas"
+                                        className="rounded-full border border-black/[.14] px-5 py-2 text-xs font-medium text-zinc-800 transition-colors hover:bg-zinc-100 dark:border-white/[.18] dark:text-zinc-200 dark:hover:bg-white/[.06]"
+                                    >
+                                        Cargar historia clínica
+                                    </Link>
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-black/[.08] bg-white p-6 dark:border-white/[.145] dark:bg-zinc-950/60">
+                            <div className="flex flex-col gap-2">
+                                <span className="w-fit rounded-full bg-amber-500/15 px-3 py-1 font-mono text-xs font-medium text-amber-700 dark:text-amber-300">
+                                    Próximo en cola
+                                </span>
+                                {siguienteTurnoPendiente ? (
+                                    <>
+                                        <h2 className="text-xl font-semibold text-zinc-900 dark:text-zinc-100">
+                                            {siguienteTurnoPendiente.animal?.nombre ?? "Mascota"} —{" "}
+                                            {siguienteTurnoPendiente.servicio?.nombre ?? "Servicio"}
+                                        </h2>
+                                        <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                                            Tutor:{" "}
+                                            <strong>
+                                                {siguienteTurnoPendiente.usuario?.nombre ?? ""}{" "}
+                                                {siguienteTurnoPendiente.usuario?.apellido ?? ""}
+                                            </strong>
+                                        </p>
+                                        <p className="font-mono text-xs text-zinc-500 dark:text-zinc-400">
+                                            {new Date(
+                                                siguienteTurnoPendiente.fechaHora
+                                            ).toLocaleString("es-AR")}
+                                        </p>
+                                    </>
+                                ) : (
+                                    <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                                        No hay más turnos pendientes en la fila.
+                                    </p>
+                                )}
+                            </div>
+
+                            {siguienteTurnoPendiente && (
+                                <div className="flex flex-wrap gap-3 pt-2">
+                                    <button
+                                        type="button"
+                                        disabled={actualizandoTurnoId === siguienteTurnoPendiente._id}
+                                        onClick={() =>
+                                            cambiarEstadoTurno(
+                                                siguienteTurnoPendiente._id,
+                                                "confirmado",
+                                                `Llamando al turno de ${siguienteTurnoPendiente.animal?.nombre ?? "la mascota"}.`
+                                            )
+                                        }
+                                        className="rounded-full bg-foreground px-5 py-2 text-xs font-medium text-background transition-colors hover:bg-[#383838] disabled:opacity-50 dark:hover:bg-[#ccc]"
+                                    >
+                                        {actualizandoTurnoId === siguienteTurnoPendiente._id
+                                            ? "Llamando..."
+                                            : "Llamar siguiente turno"}
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+                    </section>
+
+                    <section className="flex flex-col gap-4 rounded-2xl border border-black/[.08] bg-white p-6 dark:border-white/[.145] dark:bg-zinc-950/60">
+                        <h2 className="text-base font-semibold text-teal-700 dark:text-teal-300">
+                            Fila de turnos ({turnosVisiblesMedico.length})
+                        </h2>
+
+                        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+                            {turnosVisiblesMedico.map((turno) => {
+                                const estaActivo = turno.estado === "confirmado";
+                                const estaAtendido = turno.estado === "completado";
+                                const estaCancelado = turno.estado === "cancelado";
+                                const cargandoEstaFila = actualizandoTurnoId === turno._id;
+
+                                return (
+                                    <div
+                                        key={turno._id}
+                                        className={`flex flex-col justify-between gap-3 rounded-xl border p-4 ${
+                                            estaActivo
+                                                ? "border-sky-500/40 bg-sky-500/[.04] dark:border-sky-400/40"
+                                                : "border-black/[.08] dark:border-white/[.145]"
+                                        }`}
+                                    >
+                                        <div className="flex flex-col gap-1.5">
+                                            <div className="flex items-center justify-between gap-2">
+                                                <span className="text-sm font-semibold text-sky-700 dark:text-sky-400">
+                                                    {turno.animal?.nombre ?? "Mascota"}
+                                                    {turno.animal?.raza ? ` (${turno.animal.raza})` : ""}
+                                                </span>
+                                                <span className="rounded-full bg-black/[.06] px-2.5 py-0.5 font-mono text-[11px] dark:bg-white/[.1]">
+                                                    {etiquetaEstado(turno.estado)}
+                                                </span>
+                                            </div>
+
+                                            <p className="text-xs text-zinc-700 dark:text-zinc-300">
+                                                Servicio: <strong>{turno.servicio?.nombre ?? "—"}</strong>
+                                            </p>
+                                            <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                                                Tutor: {turno.usuario?.nombre ?? ""}{" "}
+                                                {turno.usuario?.apellido ?? ""}
+                                            </p>
+                                            {turno.sucursal?.nombre && (
+                                                <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                                                    Sucursal: {turno.sucursal.nombre}
+                                                </p>
+                                            )}
+                                            <p className="font-mono text-xs text-zinc-500 dark:text-zinc-400">
+                                                {new Date(turno.fechaHora).toLocaleString("es-AR")}
+                                            </p>
+                                            {turno.notas && (
+                                                <p className="text-xs italic text-zinc-500 dark:text-zinc-400">
+                                                    “{turno.notas}”
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        {!estaAtendido && !estaCancelado && (
+                                            <div className="flex flex-wrap gap-2 pt-1">
+                                                {!estaActivo && (
+                                                    <button
+                                                        type="button"
+                                                        disabled={cargandoEstaFila}
+                                                        onClick={() =>
+                                                            cambiarEstadoTurno(
+                                                                turno._id,
+                                                                "confirmado",
+                                                                `Llamando a ${turno.animal?.nombre ?? "turno"}.`
+                                                            )
+                                                        }
+                                                        className="rounded-full bg-sky-700 px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-sky-800 disabled:opacity-50 dark:bg-sky-500 dark:text-black"
+                                                    >
+                                                        Llamar
+                                                    </button>
+                                                )}
+
+                                                <button
+                                                    type="button"
+                                                    disabled={cargandoEstaFila}
+                                                    onClick={() =>
+                                                        cambiarEstadoTurno(
+                                                            turno._id,
+                                                            "completado",
+                                                            "Turno marcado como atendido."
+                                                        )
+                                                    }
+                                                    className="rounded-full bg-teal-700 px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-teal-800 disabled:opacity-50 dark:bg-teal-500 dark:text-black"
+                                                >
+                                                    Atendido
+                                                </button>
+
+                                                <button
+                                                    type="button"
+                                                    disabled={cargandoEstaFila}
+                                                    onClick={() =>
+                                                        cambiarEstadoTurno(
+                                                            turno._id,
+                                                            "cancelado",
+                                                            "Turno cancelado."
+                                                        )
+                                                    }
+                                                    className="rounded-full border border-red-500/30 px-3 py-1.5 text-xs font-medium text-red-600 transition-colors hover:bg-red-500/10 disabled:opacity-50 dark:text-red-400"
+                                                >
+                                                    Cancelar
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
+                                );
+                            })}
+
+                            {turnosVisiblesMedico.length === 0 && (
+                                <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                                    No hay turnos en este filtro.
+                                </p>
+                            )}
+                        </div>
+                    </section>
+                </main>
+            </div>
+        );
     }
 
     return (
@@ -381,7 +808,9 @@ export default function TurnosCliente() {
                                     <option value="">Seleccionar médico...</option>
                                     {medicosDisponibles.map((m) => (
                                         <option key={m._id} value={m._id}>
-                                            {m.usuario?.nombre} {m.usuario?.apellido}
+                                            {typeof m.usuario === "object"
+                                                ? `${m.usuario?.nombre ?? ""} ${m.usuario?.apellido ?? ""}`
+                                                : "Médico"}
                                             {m.tipoProfesion?.nombre
                                                 ? ` (${m.tipoProfesion.nombre})`
                                                 : ""}
