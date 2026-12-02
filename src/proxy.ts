@@ -24,7 +24,7 @@ const ROUTE_ROLES: {
     { prefixes: ["/api/usuarios"], roles: ["admin"] },
     {
         prefixes: ["/historias-clinicas", "/api/historias-clinicas"],
-        roles: ["medico", "admin"],
+        roles: ["cliente", "medico", "admin"],
     },
 ];
 

@@ -130,7 +130,7 @@ const ACCESOS_RAPIDOS: AccesoRapido[] = [
     { href: "/servicios", label: "Servicios", roles: ["cliente", "admin"] },
     { href: "/turnos", label: "Turnos", roles: ["cliente", "medico", "admin"] },
     { href: "/mascotas", label: "Mascotas", roles: ["cliente", "admin"] },
-    { href: "/historias-clinicas", label: "Historias Clínicas", mobileLabel: "Historias", roles: ["medico", "admin"] },
+    { href: "/historias-clinicas", label: "Historias Clínicas", mobileLabel: "Historias", roles: ["cliente","medico", "admin"] },
     { href: "/panel", label: "Panel", roles: ["admin"] },
     { href: "/mi-perfil-medico", label: "Perfil Médico", roles: ["medico", "admin"] },
 ];

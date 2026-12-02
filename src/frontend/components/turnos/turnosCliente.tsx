@@ -4,6 +4,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSesion } from "@/frontend/context/sesion/provider";
 
+import ComprobanteTurno from "@/frontend/components/turnos/comprobanteTurno";
+
 interface ServicioItem {
     _id: string;
     nombre: string;
@@ -372,104 +374,104 @@ export default function TurnosCliente() {
     }, [turnosDelMedico, filtroEstadoMedico]);
 
     async function cargarDatos() {
-    setError(null);
+        setError(null);
 
-    const leerJsonSeguro = async (res: Response) => {
-        if (!res.ok) return null;
-        try {
-            return await res.json();
-        } catch {
-            return null;
+        const leerJsonSeguro = async (res: Response) => {
+            if (!res.ok) return null;
+            try {
+                return await res.json();
+            } catch {
+                return null;
+            }
+        };
+
+        if (esMedico) {
+            const [rTurn, rMiMed] = await Promise.allSettled([
+                fetch("/api/turnos"),
+                fetch("/api/mi-medico"),
+            ]);
+
+            const dataTurn =
+                rTurn.status === "fulfilled" ? await leerJsonSeguro(rTurn.value) : null;
+            const dataMiMed =
+                rMiMed.status === "fulfilled" ? await leerJsonSeguro(rMiMed.value) : null;
+
+            if (Array.isArray(dataTurn?.details)) {
+                setTurnos(dataTurn.details);
+            }
+            if (dataMiMed?.details?._id) {
+                setMiMedicoId(dataMiMed.details._id);
+            }
+            if (!dataTurn && !dataMiMed) {
+                setError("No se pudieron cargar los datos de turnos.");
+            }
+            return;
         }
-    };
 
-    if (esMedico) {
-        const [rTurn, rMiMed] = await Promise.allSettled([
+        const [rServ, rAnim, rTurn, rSuc, rMs] = await Promise.allSettled([
+            fetch("/api/servicios"),
+            fetch("/api/animales"),
             fetch("/api/turnos"),
-            fetch("/api/mi-medico"),
+            fetch("/api/sucursales"),
+            fetch("/api/medico-servicios"),
         ]);
 
-        const dataTurn =
-            rTurn.status === "fulfilled" ? await leerJsonSeguro(rTurn.value) : null;
-        const dataMiMed =
-            rMiMed.status === "fulfilled" ? await leerJsonSeguro(rMiMed.value) : null;
+        const [dataServ, dataAnim, dataTurn, dataSuc, dataMs] = await Promise.all([
+            rServ.status === "fulfilled" ? leerJsonSeguro(rServ.value) : null,
+            rAnim.status === "fulfilled" ? leerJsonSeguro(rAnim.value) : null,
+            rTurn.status === "fulfilled" ? leerJsonSeguro(rTurn.value) : null,
+            rSuc.status === "fulfilled" ? leerJsonSeguro(rSuc.value) : null,
+            rMs.status === "fulfilled" ? leerJsonSeguro(rMs.value) : null,
+        ]);
+
+        const listaServicios: ServicioItem[] = Array.isArray(dataServ?.details)
+            ? dataServ.details
+            : [];
+        const listaMs: MedicoServicioItem[] = Array.isArray(dataMs?.details)
+            ? dataMs.details
+            : [];
+
+        setServicios(listaServicios);
+        setMedicoServicios(listaMs);
+
+        if (listaServicios.length > 0) {
+            setServicioId((prev) => {
+                if (prev) return prev;
+                const servicioConMedico = listaServicios.find((s) =>
+                    listaMs.some((ms) => {
+                        const msServId =
+                            typeof ms.servicio === "string"
+                                ? ms.servicio
+                                : ms.servicio?._id;
+                        return (
+                            msServId === s._id &&
+                            typeof ms.medico !== "string" &&
+                            Boolean(ms.medico?._id)
+                        );
+                    })
+                );
+                return servicioConMedico?._id ?? listaServicios[0]._id;
+            });
+        }
+
+        if (Array.isArray(dataAnim?.details)) {
+            setAnimales(dataAnim.details);
+            if (dataAnim.details.length > 0) {
+                setAnimalId((prev) => prev || dataAnim.details[0]._id);
+            }
+        }
 
         if (Array.isArray(dataTurn?.details)) {
             setTurnos(dataTurn.details);
         }
-        if (dataMiMed?.details?._id) {
-            setMiMedicoId(dataMiMed.details._id);
-        }
-        if (!dataTurn && !dataMiMed) {
-            setError("No se pudieron cargar los datos de turnos.");
-        }
-        return;
-    }
 
-    const [rServ, rAnim, rTurn, rSuc, rMs] = await Promise.allSettled([
-        fetch("/api/servicios"),
-        fetch("/api/animales"),
-        fetch("/api/turnos"),
-        fetch("/api/sucursales"),
-        fetch("/api/medico-servicios"),
-    ]);
-
-    const [dataServ, dataAnim, dataTurn, dataSuc, dataMs] = await Promise.all([
-        rServ.status === "fulfilled" ? leerJsonSeguro(rServ.value) : null,
-        rAnim.status === "fulfilled" ? leerJsonSeguro(rAnim.value) : null,
-        rTurn.status === "fulfilled" ? leerJsonSeguro(rTurn.value) : null,
-        rSuc.status === "fulfilled" ? leerJsonSeguro(rSuc.value) : null,
-        rMs.status === "fulfilled" ? leerJsonSeguro(rMs.value) : null,
-    ]);
-
-    const listaServicios: ServicioItem[] = Array.isArray(dataServ?.details)
-        ? dataServ.details
-        : [];
-    const listaMs: MedicoServicioItem[] = Array.isArray(dataMs?.details)
-        ? dataMs.details
-        : [];
-
-    setServicios(listaServicios);
-    setMedicoServicios(listaMs);
-
-    if (listaServicios.length > 0) {
-        setServicioId((prev) => {
-            if (prev) return prev;
-            const servicioConMedico = listaServicios.find((s) =>
-                listaMs.some((ms) => {
-                    const msServId =
-                        typeof ms.servicio === "string"
-                            ? ms.servicio
-                            : ms.servicio?._id;
-                    return (
-                        msServId === s._id &&
-                        typeof ms.medico !== "string" &&
-                        Boolean(ms.medico?._id)
-                    );
-                })
-            );
-            return servicioConMedico?._id ?? listaServicios[0]._id;
-        });
-    }
-
-    if (Array.isArray(dataAnim?.details)) {
-        setAnimales(dataAnim.details);
-        if (dataAnim.details.length > 0) {
-            setAnimalId((prev) => prev || dataAnim.details[0]._id);
+        if (Array.isArray(dataSuc?.details)) {
+            setSucursales(dataSuc.details);
+            if (dataSuc.details.length > 0) {
+                setSucursalId((prev) => prev || dataSuc.details[0]._id);
+            }
         }
     }
-
-    if (Array.isArray(dataTurn?.details)) {
-        setTurnos(dataTurn.details);
-    }
-
-    if (Array.isArray(dataSuc?.details)) {
-        setSucursales(dataSuc.details);
-        if (dataSuc.details.length > 0) {
-            setSucursalId((prev) => prev || dataSuc.details[0]._id);
-        }
-    }
-}
 
     useEffect(() => {
         setFechaMinima(formatearFechaLocalISO(new Date()));
@@ -1148,27 +1150,33 @@ export default function TurnosCliente() {
                             {turnos.map((turno) => (
                                 <div
                                     key={turno._id}
-                                    className="flex flex-col justify-between gap-2 rounded-xl border border-black/[.08] p-4 dark:border-white/[.145]"
+                                    className="flex flex-col justify-between gap-3 rounded-xl border border-black/[.08] p-4 dark:border-white/[.145]"
                                 >
-                                    <div className="flex items-center justify-between gap-2">
-                                        <span className="text-sm font-semibold text-sky-700 dark:text-sky-400">
-                                            {turno.servicio?.nombre ?? "Servicio"}
-                                        </span>
-                                        <span className="rounded-full bg-black/[.05] px-2.5 py-0.5 font-mono text-[11px] dark:bg-white/[.08]">
-                                            {turno.estado}
-                                        </span>
-                                    </div>
-                                    <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                                        Mascota: <strong>{turno.animal?.nombre ?? "—"}</strong>
-                                    </p>
-                                    {turno.sucursal?.nombre && (
+                                    <div className="flex flex-col gap-2">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="text-sm font-semibold text-sky-700 dark:text-sky-400">
+                                                {turno.servicio?.nombre ?? "Servicio"}
+                                            </span>
+                                            <span className="rounded-full bg-black/[.05] px-2.5 py-0.5 font-mono text-[11px] dark:bg-white/[.08]">
+                                                {turno.estado}
+                                            </span>
+                                        </div>
                                         <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                                            Sucursal: {turno.sucursal.nombre}
+                                            Mascota: <strong>{turno.animal?.nombre ?? "—"}</strong>
                                         </p>
-                                    )}
-                                    <p className="font-mono text-xs text-zinc-500 dark:text-zinc-400">
-                                        {new Date(turno.fechaHora).toLocaleString("es-AR")}
-                                    </p>
+                                        {turno.sucursal?.nombre && (
+                                            <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                                                Sucursal: {turno.sucursal.nombre}
+                                            </p>
+                                        )}
+                                        <p className="font-mono text-xs text-zinc-500 dark:text-zinc-400">
+                                            {new Date(turno.fechaHora).toLocaleString("es-AR")}
+                                        </p>
+                                    </div>
+
+                                    <div className="flex justify-end pt-1">
+                                        <ComprobanteTurno turno={turno} />
+                                    </div>
                                 </div>
                             ))}
                             {turnos.length === 0 && (

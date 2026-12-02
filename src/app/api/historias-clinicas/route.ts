@@ -10,21 +10,25 @@ function escapeRegex(value: string): string {
     return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-async function buscarMascotaPorIdONombre(valor: string) {
+async function buscarMascotaPorIdONombre(valor: string, duenioId?: string) {
     const limpio = valor.trim();
     if (!limpio) return null;
 
+    const filtroBase: Record<string, unknown> = duenioId ? { duenio: duenioId } : {};
+
     if (Types.ObjectId.isValid(limpio)) {
-        const porId = await Animal.findById(limpio).lean();
+        const porId = await Animal.findOne({ _id: limpio, ...filtroBase }).lean();
         if (porId) return porId;
     }
 
     const exacta = await Animal.findOne({
+        ...filtroBase,
         nombre: { $regex: new RegExp(`^${escapeRegex(limpio)}$`, "i") },
     }).lean();
     if (exacta) return exacta;
 
     return Animal.findOne({
+        ...filtroBase,
         nombre: { $regex: new RegExp(escapeRegex(limpio), "i") },
     }).lean();
 }
@@ -40,7 +44,85 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
                 return { status: 401, info: { message: "No autenticado." } };
             }
 
+            const esCliente = usuario.rol === "cliente";
             const animalParam = req.nextUrl.searchParams.get("animal")?.trim() ?? "";
+
+            // Si es cliente y no especifica un animal, devolver directamente todas sus historias clínicas
+            if (esCliente && !animalParam) {
+                const misMascotas = await Animal.find({ duenio: usuario._id })
+                    .select("nombre sexo raza pesoKg especie")
+                    .lean();
+
+                if (misMascotas.length === 0) {
+                    return {
+                        status: 200,
+                        details: {
+                            historiasPorMascota: [],
+                            historia: null,
+                            detalles: [],
+                        },
+                    };
+                }
+
+                const idsMascotas = misMascotas.map((m) => m._id);
+                const historias = await HistoriaClinica.find({
+                    animal: { $in: idsMascotas },
+                }).lean();
+
+                const idsHistorias = historias.map((h) => h._id);
+                const todosDetalles =
+                    idsHistorias.length > 0
+                        ? await DetalleHistoriaClinica.find({
+                              historiaClinica: { $in: idsHistorias },
+                          })
+                              .sort({ fechaRevision: -1 })
+                              .lean()
+                        : [];
+
+                const historiaPorAnimalId = new Map<string, (typeof historias)[number]>();
+                for (const h of historias) {
+                    historiaPorAnimalId.set(String(h.animal), h);
+                }
+
+                const detallesPorHistoriaId = new Map<
+                    string,
+                    (typeof todosDetalles)[number][]
+                >();
+                for (const d of todosDetalles) {
+                    const key = String(d.historiaClinica);
+                    const lista = detallesPorHistoriaId.get(key) ?? [];
+                    lista.push(d);
+                    detallesPorHistoriaId.set(key, lista);
+                }
+
+                const historiasPorMascota = misMascotas.map((mascota) => {
+                    const historia = historiaPorAnimalId.get(String(mascota._id)) ?? null;
+                    const detalles = historia
+                        ? detallesPorHistoriaId.get(String(historia._id)) ?? []
+                        : [];
+                    return {
+                        animal: mascota,
+                        historia,
+                        detalles,
+                    };
+                });
+
+                const detallesPlanos = historiasPorMascota.flatMap((item) =>
+                    item.detalles.map((d) => ({
+                        ...d,
+                        animalNombre: item.animal.nombre,
+                    }))
+                );
+
+                return {
+                    status: 200,
+                    details: {
+                        historiasPorMascota,
+                        detalles: detallesPlanos,
+                    },
+                };
+            }
+
             if (!animalParam) {
                 return {
                     status: 400,
@@ -48,18 +130,30 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
                 };
             }
 
-            const animalDoc = await buscarMascotaPorIdONombre(animalParam);
+            const animalDoc = await buscarMascotaPorIdONombre(
+                animalParam,
+                esCliente ? String(usuario._id) : undefined
+            );
+
             if (!animalDoc) {
+                if (esCliente) {
+                    const existeEnOtroDuenio = await buscarMascotaPorIdONombre(animalParam);
+                    if (existeEnOtroDuenio) {
+                        return {
+                            status: 403,
+                            info: {
+                                message: "No tenés permiso para ver esta historia clínica.",
+                            },
+                        };
+                    }
+                }
                 return {
                     status: 404,
                     info: { message: "Mascota no encontrada" },
                 };
             }
 
-            if (
-                usuario.rol === "cliente" &&
-                String(animalDoc.duenio) !== String(usuario._id)
-            ) {
+            if (esCliente && String(animalDoc.duenio) !== String(usuario._id)) {
                 return {
                     status: 403,
                     info: { message: "No tenés permiso para ver esta historia clínica." },
