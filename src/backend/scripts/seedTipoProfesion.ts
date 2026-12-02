@@ -1,9 +1,17 @@
 import TipoProfesion from "@/backend/models/tipoProfesion";
 
-const PROFESIONES_INICIALES = [
+export const PROFESIONES_INICIALES = [
     {
         nombre: "Veterinario",
-        descripcion: "Atención clínica, preventiva y quirúrgica en veterinaria.",
+        descripcion: "Atención clínica, preventiva, quirúrgica y visitas a domicilio.",
+    },
+    {
+        nombre: "Peluquero canino y felino",
+        descripcion: "Baño, corte sanitario, cepillado y estética de mascotas.",
+    },
+    {
+        nombre: "Auxiliar veterinario",
+        descripcion: "Asistencia en consultorio, recepción y soporte clínico.",
     },
 ];
 

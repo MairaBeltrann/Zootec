@@ -4,6 +4,11 @@ import TipoAnimal from "@/backend/models/tipoAnimal";
 export const INITIAL_TIPO_ANIMAL = [
     { especie: "perro", activo: true },
     { especie: "gato", activo: true },
+    { especie: "conejo", activo: true },
+    { especie: "hámster", activo: true },
+    { especie: "ave", activo: true },
+    { especie: "tortuga", activo: true },
+    { especie: "reptil", activo: true }
 ];
 
 export async function runSeedTipoAnimal() {

@@ -34,6 +34,14 @@ const SERVICIOS_INICIALES: ServicioSeed[] = [
         duracionMin: 90,
         activo: true,
     },
+    {
+        nombre: "Visitas a domicilio",
+        descripcion: "Atención clínica y controles generales de mascotas en el domicilio del tutor.",
+        precio: 25000,
+        porcentajeReserva: 10,
+        duracionMin: 40,
+        activo: true,
+    },
 ];
 
 export async function runSeedServicio(): Promise<void> {
