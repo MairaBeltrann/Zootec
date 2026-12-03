@@ -1,5 +1,7 @@
 "use client";
 
+import SelectorEspecieSkeleton from "./selectorEspecieSkeleton";
+
 export interface OpcionTipoAnimal {
     _id: string;
     especie: string;
@@ -10,6 +12,7 @@ interface SelectorEspecieProps {
     value: string;
     onChange: (id: string) => void;
     disabled?: boolean;
+    loading?: boolean;
 }
 
 function normalizarEspecie(especie: string): string {
@@ -108,7 +111,13 @@ export default function SelectorEspecie({
     value,
     onChange,
     disabled = false,
+    loading
 }: SelectorEspecieProps) {
+
+    if (loading) {
+        return <SelectorEspecieSkeleton />;
+    }
+
     return (
         <div className="flex flex-col gap-1.5">
             <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
@@ -121,7 +130,7 @@ export default function SelectorEspecie({
                 aria-hidden="true"
                 required
                 value={value}
-                onChange={() => {}}
+                onChange={() => { }}
                 className="sr-only"
             />
 
@@ -140,11 +149,10 @@ export default function SelectorEspecie({
                             aria-checked={seleccionada}
                             disabled={disabled}
                             onClick={() => onChange(tipo._id)}
-                            className={`flex flex-col items-center justify-center gap-1.5 rounded-xl border px-2.5 py-3 text-center transition-all disabled:opacity-50 ${
-                                seleccionada
-                                    ? "border-sky-600 bg-sky-500/15 text-sky-800 ring-1 ring-sky-600 dark:border-sky-400 dark:bg-sky-500/20 dark:text-sky-200 dark:ring-sky-400"
-                                    : "border-black/[.1] bg-zinc-50/70 text-zinc-700 hover:border-sky-500/40 hover:bg-white dark:border-white/[.14] dark:bg-white/[.02] dark:text-zinc-300 dark:hover:bg-white/[.06]"
-                            }`}
+                            className={`flex flex-col items-center justify-center gap-1.5 rounded-xl border px-2.5 py-3 text-center disabled:opacity-50 ${seleccionada
+                                ? "border-sky-600 bg-sky-500/15 text-sky-800 ring-1 ring-sky-600 dark:border-sky-400 dark:bg-sky-500/20 dark:text-sky-200 dark:ring-sky-400"
+                                : "border-black/[.1] bg-zinc-50/70 text-zinc-700 hover:border-sky-500/40 hover:bg-white dark:border-white/[.14] dark:bg-white/[.02] dark:text-zinc-300 dark:hover:bg-white/[.06]"
+                                }`}
                         >
                             <SvgEspecie especie={tipo.especie} />
                             <span className="text-xs font-medium capitalize">

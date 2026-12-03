@@ -155,7 +155,7 @@ function NavegacionConRuta({
 
     return (
         <>
-            <header className="fixed inset-x-0 top-0 z-50 border-b border-black/8 bg-white/85 backdrop-blur-md dark:border-white/[.145] dark:bg-black/85">
+            <header className="fixed inset-x-0 top-0 z-50 border-b border-black/8 bg-white/85 dark:border-white/[.145] dark:bg-black/85">
                 <div className="mx-auto flex h-10 sm:h-14 w-full max-w-[1600px] items-center justify-between gap-4 px-2 sm:px-10">
                     <Link
                         href="/"
@@ -173,7 +173,7 @@ function NavegacionConRuta({
                                     <Link
                                         key={item.href}
                                         href={item.href}
-                                        className={`whitespace-nowrap transition-colors ${activa
+                                        className={`whitespace-nowrap ${activa
                                             ? "text-sky-700 dark:text-sky-400"
                                             : "hover:text-sky-700 dark:hover:text-sky-400"
                                             }`}
@@ -189,7 +189,7 @@ function NavegacionConRuta({
                                 <SignInButton mode="modal">
                                     <button
                                         type="button"
-                                        className="whitespace-nowrap rounded-full bg-foreground px-4 py-1.5 text-xs font-medium text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc]"
+                                        className="whitespace-nowrap rounded-full bg-foreground px-4 py-1.5 text-xs font-medium text-background hover:bg-[#383838] dark:hover:bg-[#ccc]"
                                     >
                                         Ingresar con Google
                                     </button>
@@ -213,7 +213,7 @@ function NavegacionConRuta({
 
             <nav
                 aria-label="Navegación móvil"
-                className="fixed inset-x-0 bottom-0 z-50 border-t border-black/8 bg-white/95 backdrop-blur-md dark:border-white/[.145] dark:bg-black/95 md:hidden"
+                className="fixed inset-x-0 bottom-0 z-50 border-t border-black/8 bg-white/95 dark:border-white/[.145] dark:bg-black/95 md:hidden"
             >
                 <div className="mx-auto flex h-14 max-w-full items-center justify-around gap-1 overflow-x-auto px-2">
                     {enlacesVisibles.map((item) => {
@@ -222,7 +222,7 @@ function NavegacionConRuta({
                             <Link
                                 key={item.href}
                                 href={item.href}
-                                className={`flex min-w-[56px] flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-medium transition-colors ${activa
+                                className={`flex min-w-[56px] flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-medium ${activa
                                     ? "bg-sky-500/12 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300"
                                     : "text-zinc-600 hover:text-sky-700 dark:text-zinc-400 dark:hover:text-sky-400"
                                     }`}

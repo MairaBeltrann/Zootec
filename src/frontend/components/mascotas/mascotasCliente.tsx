@@ -151,8 +151,8 @@ export default function MascotasCliente() {
 
     return (
         <div className="flex min-h-screen flex-col bg-zinc-50 font-sans dark:bg-black">
-            <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-4 sm:gap-8 px-2 pt-14 sm:pt-20 pb-8 sm:px-10">
-                <div className="flex flex-col gap-1 sm:gap-2">
+            <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-4 gap-4 px-2 pt-14 sm:pt-20 pb-8 sm:px-10">
+                <div className="flex flex-col gap-1">
                     <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-sky-700 dark:text-sky-400">
                         Gestión de mascotas
                     </h1>
@@ -178,15 +178,12 @@ export default function MascotasCliente() {
                                 className="h-10 rounded-lg border border-black/[.12] bg-transparent px-3 text-sm dark:border-white/[.16]"
                             />
                         </label>
-
-                        <label className="flex flex-col gap-1 text-xs font-medium">
-                            <SelectorEspecie
-                                tipos={tiposAnimal}
-                                value={tipoAnimal}
-                                onChange={(id) => setTipoAnimal(id)}
-                            />
-                        </label>
-
+                        <SelectorEspecie
+                            tipos={tiposAnimal}
+                            value={tipoAnimal}
+                            onChange={(id) => setTipoAnimal(id)}
+                            loading={tiposAnimal.length === 0}
+                        />
                         {puedeElegirDuenio ? (
                             <label className="flex flex-col gap-1 text-xs font-medium">
                                 Dueño
@@ -256,7 +253,7 @@ export default function MascotasCliente() {
 
                         <button
                             type="submit"
-                            className="mt-1 flex h-11 items-center justify-center rounded-full bg-foreground px-6 text-sm font-medium text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc]"
+                            className="mt-1 flex h-11 items-center justify-center rounded-full bg-foreground px-6 text-sm font-medium text-background hover:bg-[#383838] dark:hover:bg-[#ccc]"
                         >
                             Guardar mascota
                         </button>
