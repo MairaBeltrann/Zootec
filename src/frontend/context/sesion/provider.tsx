@@ -199,7 +199,20 @@ function NavegacionConRuta({
                             {isLoaded && isSignedIn && (
                                 <div className="flex items-center gap-2.5">
                                     {rolDb && (
-                                        <span className="hidden rounded-full border border-black/8 bg-zinc-50 px-2.5 py-0.5 font-mono text-[11px] text-teal-700 dark:border-white/[.145] dark:bg-white/4 dark:text-teal-300 sm:inline-block">
+                                        <span className="hidden items-center gap-1.5 rounded-full border border-black/[.08] bg-zinc-50 px-2.5 py-0.5 font-mono text-[11px] text-teal-700 dark:border-white/[.145] dark:bg-white/[.04] dark:text-teal-300 sm:inline-flex">
+                                            <svg
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                strokeWidth="1.8"
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                                className="h-3.5 w-3.5"
+                                                aria-hidden="true"
+                                            >
+                                                <circle cx="12" cy="8" r="4" />
+                                                <path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5" />
+                                            </svg>
                                             {rolDb}
                                         </span>
                                     )}
