@@ -64,13 +64,13 @@ export default function Home() {
                         <div className="flex flex-col gap-3 pt-1 sm:pt-2 text-sm font-medium sm:flex-row">
                             <Link
                                 href="/mascotas"
-                                className="flex h-10 sm:h-11 items-center justify-center rounded-full bg-foreground px-6 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc]"
+                                className="flex h-10 sm:h-11 items-center justify-center rounded-full bg-foreground px-6 text-background hover:bg-[#383838] dark:hover:bg-[#ccc]"
                             >
                                 Agrega tu mascota
                             </Link>
                             <Link
                                 href="/turnos"
-                                className="flex h-10 sm:h-11 items-center justify-center rounded-full border border-black/[.08] px-6 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a]"
+                                className="flex h-10 sm:h-11 items-center justify-center rounded-full border border-black/[.08] px-6  hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a]"
                             >
                                 Reservar turno
                             </Link>
@@ -119,7 +119,6 @@ export default function Home() {
                             </p>
                         </div>
                     </div>
-
                     <ServiciosHome />
                 </section>
             </main>

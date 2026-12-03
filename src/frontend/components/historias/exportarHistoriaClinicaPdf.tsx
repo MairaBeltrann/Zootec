@@ -522,7 +522,7 @@ export default function BotonExportarHistoriaPdf({
         <button
             type="button"
             onClick={onClick}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-full border border-sky-600/30 bg-sky-500/10 px-3.5 py-1.5 text-xs font-medium text-sky-700 transition-colors hover:bg-sky-500/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-sky-400/30 dark:text-sky-300 ${className}`}
+            className={`inline-flex items-center justify-center gap-1.5 rounded-full border border-sky-600/30 bg-sky-500/10 px-3.5 py-1.5 text-xs font-medium text-sky-700 hover:bg-sky-500/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-sky-400/30 dark:text-sky-300 ${className}`}
         >
             <svg
                 viewBox="0 0 24 24"

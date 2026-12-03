@@ -3,8 +3,7 @@ import HistoriasCliente from "@/frontend/components/historias/historiasCliente";
 
 export async function generateMetadata(): Promise<Metadata> {
     const title = "Historias Clínicas";
-    const description =
-        "Consulta y registro de fichas clínicas, observaciones y tratamientos de pacientes en Zootec.";
+    const description = "Consulta y registro de fichas clínicas, observaciones y tratamientos de pacientes en Zootec.";
 
     return {
         title,

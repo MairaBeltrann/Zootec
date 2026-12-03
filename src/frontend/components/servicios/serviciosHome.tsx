@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import ServiciosHomeSkeleton from "./serviciosHomeSkeleton";
 
 interface ServicioApi {
     _id: string;
@@ -82,12 +83,14 @@ function obtenerIcono(nombre: string) {
 }
 
 export default function ServiciosHome() {
+    const [cargando, setCargando] = useState<boolean>(true);
     const [servicios, setServicios] = useState<ServicioApi[]>([]);
 
     useEffect(() => {
         let cancelado = false;
 
         async function cargar() {
+            setCargando(true)
             try {
                 const res = await fetch("/api/servicios");
                 const data = await res.json();
@@ -96,6 +99,8 @@ export default function ServiciosHome() {
                 }
             } catch {
                 // Mantiene vacío si falla la consulta
+            } finally{
+                if (!cancelado) setCargando(false);
             }
         }
 
@@ -106,8 +111,12 @@ export default function ServiciosHome() {
         };
     }, []);
 
+    if (cargando) {
+        return <ServiciosHomeSkeleton />;
+    }
+
     return (
-        <div className="grid grid-cols-1 gap-3 sm:gap-5 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:gap-5 md:grid-cols-2 lg:grid-cols-3">
             {servicios.map(({ _id, nombre, descripcion, porcentajeReserva }) => {
                 const Icono = obtenerIcono(nombre);
                 const sena = `Seña ${porcentajeReserva ?? 10}%`;
@@ -115,7 +124,7 @@ export default function ServiciosHome() {
                 return (
                     <div
                         key={_id}
-                        className="flex flex-col justify-between gap-4 rounded-2xl border border-black/[.08] bg-white p-3 sm:p-6 transition-colors hover:border-sky-700/40 dark:border-white/[.145] dark:bg-zinc-950/60 dark:hover:border-sky-400/40"
+                        className="flex flex-col justify-between gap-4 rounded-2xl border border-black/[.08] bg-white p-3 sm:p-6 hover:border-sky-700/40 dark:border-white/[.145] dark:bg-zinc-950/60 dark:hover:border-sky-400/40"
                     >
                         <div className="flex flex-col gap-2 sm:gap-3">
                             <div className="flex items-center justify-between">

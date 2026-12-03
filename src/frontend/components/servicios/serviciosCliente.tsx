@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useSesion } from "@/frontend/context/sesion/provider";
+import ServiciosListaSkeleton from "./serviciosListaSkeleton";
 
 interface ServicioDoc {
     _id: string;
@@ -16,6 +17,7 @@ export default function ServiciosCliente() {
     const { rol, isLoaded } = useSesion();
     const esAdmin = isLoaded && rol === "admin";
 
+    const [cargando, setCargando] = useState<boolean>(true);
     const [servicios, setServicios] = useState<ServicioDoc[]>([]);
     const [nombre, setNombre] = useState("");
     const [descripcion, setDescripcion] = useState("");
@@ -24,6 +26,7 @@ export default function ServiciosCliente() {
     const [error, setError] = useState<string | null>(null);
 
     async function cargarServicios() {
+        setCargando(true);
         try {
             const res = await fetch("/api/servicios");
             const data = await res.json();
@@ -32,6 +35,8 @@ export default function ServiciosCliente() {
             }
         } catch {
             setError("No se pudieron cargar los servicios.");
+        } finally {
+            setCargando(false);
         }
     }
 
@@ -143,7 +148,7 @@ export default function ServiciosCliente() {
 
                             <button
                                 type="submit"
-                                className="flex h-11 items-center justify-center rounded-full bg-foreground px-6 text-sm font-medium text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc]"
+                                className="flex h-11 items-center justify-center rounded-full bg-foreground px-6 text-sm font-medium text-background hover:bg-[#383838] dark:hover:bg-[#ccc]"
                             >
                                 Guardar servicio
                             </button>
@@ -151,34 +156,43 @@ export default function ServiciosCliente() {
                     )}
 
                     <section
+                        aria-busy={cargando}
                         className={`grid grid-cols-1 gap-2 sm:gap-4 self-start sm:grid-cols-2 ${
                             esAdmin ? "lg:col-span-8" : "lg:col-span-12 xl:grid-cols-3"
                         }`}
                     >
-                        {servicios.map((s) => (
-                            <div
-                                key={s._id}
-                                className="flex flex-col justify-between gap-2 sm:gap-3 rounded-2xl border border-black/[.08] bg-white p-3 sm:p-5 dark:border-white/[.145] dark:bg-zinc-950/60"
-                            >
-                                <div>
-                                    <h2 className="text-base font-semibold text-teal-700 dark:text-teal-300">
-                                        {s.nombre}
-                                    </h2>
-                                    {s.descripcion && (
-                                        <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
-                                            {s.descripcion}
-                                        </p>
-                                    )}
+                        {cargando ? (
+                            <ServiciosListaSkeleton />
+                        ) : servicios.length === 0 ? (
+                            <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                                No hay servicios cargados todavía.
+                            </p>
+                        ) : (
+                            servicios.map((s) => (
+                                <div
+                                    key={s._id}
+                                    className="flex min-h-[116px] sm:min-h-[136px] flex-col justify-between gap-2 sm:gap-3 rounded-2xl border border-black/[.08] bg-white p-3 sm:p-5 dark:border-white/[.145] dark:bg-zinc-950/60"
+                                >
+                                    <div>
+                                        <h2 className="text-base font-semibold text-teal-700 dark:text-teal-300">
+                                            {s.nombre}
+                                        </h2>
+                                        {s.descripcion && (
+                                            <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
+                                                {s.descripcion}
+                                            </p>
+                                        )}
+                                    </div>
+                                    <div className="flex items-center justify-between font-mono text-xs">
+                                        <span>${s.precio} ARS</span>
+                                        <span className="text-sky-700 dark:text-sky-400">
+                                            Seña {s.porcentajeReserva}%: $
+                                            {((s.precio * s.porcentajeReserva) / 100).toFixed(2)}
+                                        </span>
+                                    </div>
                                 </div>
-                                <div className="flex items-center justify-between font-mono text-xs">
-                                    <span>${s.precio} ARS</span>
-                                    <span className="text-sky-700 dark:text-sky-400">
-                                        Seña {s.porcentajeReserva}%: $
-                                        {((s.precio * s.porcentajeReserva) / 100).toFixed(2)}
-                                    </span>
-                                </div>
-                            </div>
-                        ))}
+                            ))
+                        )}
                     </section>
                 </div>
             </main>

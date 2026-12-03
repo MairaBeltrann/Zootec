@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { useSesion } from "@/frontend/context/sesion/provider";
 import SelectorEspecie from "./select";
+import MascotasListaSkeleton from "./mascotasListaSkeleton";
 
 interface TipoAnimalItem {
     _id: string;
@@ -34,6 +35,7 @@ export default function MascotasCliente() {
     const [animales, setAnimales] = useState<AnimalRegistro[]>([]);
     const [tiposAnimal, setTiposAnimal] = useState<TipoAnimalItem[]>([]);
     const [usuarios, setUsuarios] = useState<UsuarioItem[]>([]);
+    const [cargandoAnimales, setCargandoAnimales] = useState(true);
 
     const [nombre, setNombre] = useState("");
     const [tipoAnimal, setTipoAnimal] = useState("");
@@ -45,6 +47,7 @@ export default function MascotasCliente() {
     const [error, setError] = useState<string | null>(null);
 
     async function cargarAnimales() {
+        setCargandoAnimales(true);
         try {
             const res = await fetch("/api/animales");
             const data = await res.json();
@@ -53,6 +56,8 @@ export default function MascotasCliente() {
             }
         } catch {
             setError("Error al cargar mascotas.");
+        } finally {
+            setCargandoAnimales(false);
         }
     }
 
@@ -191,7 +196,7 @@ export default function MascotasCliente() {
                                     required
                                     value={duenio}
                                     onChange={(e) => setDuenio(e.target.value)}
-                                    className="h-10 rounded-lg border border-black/[.12] bg-transparent px-3 text-sm dark:border-white/[.16]"
+                                    className="h-10 rounded-lg border border-black/[.12] bg-white text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 px-3 text-sm dark:border-white/[.16]"
                                 >
                                     <option value="">Seleccionar dueño</option>
                                     {usuarios.map((u) => (
@@ -218,7 +223,7 @@ export default function MascotasCliente() {
                                 <select
                                     value={sexo}
                                     onChange={(e) => setSexo(e.target.value as "macho" | "hembra")}
-                                    className="h-10 rounded-lg border border-black/[.12] bg-transparent px-3 text-sm dark:border-white/[.16]"
+                                    className="h-10 rounded-lg border border-black/[.12] bg-white text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 px-3 text-sm dark:border-white/[.16]"
                                 >
                                     <option value="macho">Macho</option>
                                     <option value="hembra">Hembra</option>
@@ -259,31 +264,42 @@ export default function MascotasCliente() {
                         </button>
                     </form>
 
-                    <section className="grid grid-cols-1 gap-4 self-start sm:grid-cols-2 lg:col-span-8">
-                        {animales.map((animal) => (
-                            <div
-                                key={animal._id}
-                                className="flex flex-col gap-2 rounded-2xl border border-black/[.08] bg-white p-3 sm:p-5 dark:border-white/[.145] dark:bg-zinc-950/60"
-                            >
-                                <div className="flex items-center justify-between">
-                                    <h2 className="text-base font-semibold text-teal-700 dark:text-teal-300">
-                                        {animal.nombre}
-                                    </h2>
-                                    <span className="rounded-full bg-black/[.05] px-2.5 py-0.5 font-mono text-xs dark:bg-white/[.08]">
-                                        {animal.sexo}
-                                    </span>
-                                </div>
-                                <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                                    Especie: {animal.tipoAnimal?.especie ?? "—"} · Raza:{" "}
-                                    {animal.raza ?? "—"}
-                                </p>
-                                {animal.pesoKg !== undefined && (
+                    <section
+                        aria-busy={cargandoAnimales}
+                        className="grid grid-cols-1 gap-4 self-start sm:grid-cols-2 lg:col-span-8"
+                    >
+                        {cargandoAnimales ? (
+                            <MascotasListaSkeleton />
+                        ) : animales.length === 0 ? (
+                            <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                                No hay mascotas registradas todavía.
+                            </p>
+                        ) : (
+                            animales.map((animal) => (
+                                <div
+                                    key={animal._id}
+                                    className="flex min-h-[104px] sm:min-h-[120px] flex-col gap-2 rounded-2xl border border-black/[.08] bg-white p-3 sm:p-5 dark:border-white/[.145] dark:bg-zinc-950/60"
+                                >
+                                    <div className="flex items-center justify-between">
+                                        <h2 className="text-base font-semibold text-teal-700 dark:text-teal-300">
+                                            {animal.nombre}
+                                        </h2>
+                                        <span className="rounded-full bg-black/[.05] px-2.5 py-0.5 font-mono text-xs dark:bg-white/[.08]">
+                                            {animal.sexo}
+                                        </span>
+                                    </div>
                                     <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                                        Peso: {animal.pesoKg} kg
+                                        Especie: {animal.tipoAnimal?.especie ?? "—"} · Raza:{" "}
+                                        {animal.raza ?? "—"}
                                     </p>
-                                )}
-                            </div>
-                        ))}
+                                    {animal.pesoKg !== undefined && (
+                                        <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                                            Peso: {animal.pesoKg} kg
+                                        </p>
+                                    )}
+                                </div>
+                            ))
+                        )}
                     </section>
                 </div>
             </main>

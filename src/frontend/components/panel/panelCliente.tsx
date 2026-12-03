@@ -185,7 +185,7 @@ export default function PanelCliente() {
                                             type="button"
                                             disabled={actualizandoId === u._id}
                                             onClick={() => eliminarUsuario(u._id)}
-                                            className="h-9 rounded-lg border border-red-500/30 px-3 text-xs font-medium text-red-700 transition-colors hover:bg-red-500/10 disabled:opacity-50 dark:text-red-300"
+                                            className="h-9 rounded-lg border border-red-500/30 px-3 text-xs font-medium text-red-700 hover:bg-red-500/10 disabled:opacity-50 dark:text-red-300"
                                         >
                                             Eliminar usuario
                                         </button>

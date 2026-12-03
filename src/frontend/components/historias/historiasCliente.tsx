@@ -5,6 +5,7 @@ import { useSesion } from "@/frontend/context/sesion/provider";
 import BotonExportarHistoriaPdf, {
     exportarHistoriaClinicaPdf,
 } from "@/frontend/components/historias/exportarHistoriaClinicaPdf";
+import HistoriasClienteSkeleton from "./historiasClienteSkeleton";
 
 interface DuenioInfo {
     _id?: string;
@@ -325,7 +326,7 @@ export default function HistoriasCliente() {
                                         <button
                                             type="button"
                                             onClick={() => setFiltroMascotaCliente("todas")}
-                                            className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                                            className={`rounded-full border px-3.5 py-1.5 text-xs font-medium ${
                                                 filtroMascotaCliente === "todas"
                                                     ? "border-sky-600 bg-sky-700 text-white dark:border-sky-400 dark:bg-sky-500 dark:text-black"
                                                     : "border-black/[.1] bg-zinc-50 text-zinc-800 hover:bg-black/[.04] dark:border-white/[.15] dark:bg-white/[.03] dark:text-zinc-200 dark:hover:bg-white/[.06]"
@@ -340,7 +341,7 @@ export default function HistoriasCliente() {
                                                 onClick={() =>
                                                     setFiltroMascotaCliente(item.animal._id)
                                                 }
-                                                className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                                                className={`rounded-full border px-3.5 py-1.5 text-xs font-medium ${
                                                     filtroMascotaCliente === item.animal._id
                                                         ? "border-sky-600 bg-sky-700 text-white dark:border-sky-400 dark:bg-sky-500 dark:text-black"
                                                         : "border-black/[.1] bg-zinc-50 text-zinc-800 hover:bg-black/[.04] dark:border-white/[.15] dark:bg-white/[.03] dark:text-zinc-200 dark:hover:bg-white/[.06]"
@@ -364,9 +365,7 @@ export default function HistoriasCliente() {
                         {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
 
                         {buscando && historiasCliente.length === 0 ? (
-                            <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                                Cargando tus historias clínicas...
-                            </p>
+                            <HistoriasClienteSkeleton />
                         ) : historiasClienteFiltradas.length === 0 ? (
                             <p className="text-xs text-zinc-500 dark:text-zinc-400">
                                 Todavía no tenés mascotas o registros en tu historia clínica.
@@ -376,7 +375,7 @@ export default function HistoriasCliente() {
                                 {historiasClienteFiltradas.map((item) => (
                                     <div
                                         key={item.animal._id}
-                                        className="flex flex-col gap-3 rounded-xl border border-black/[.08] p-4 dark:border-white/[.145]"
+                                        className="flex min-h-[190px] flex-col gap-3 rounded-xl border border-black/[.08] p-4 dark:border-white/[.145]"
                                     >
                                         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/[.06] pb-2 dark:border-white/[.08]">
                                             <div>
@@ -520,7 +519,7 @@ export default function HistoriasCliente() {
                                 <button
                                     type="submit"
                                     disabled={guardando || !animalId}
-                                    className="flex h-11 items-center justify-center rounded-full bg-foreground px-6 text-sm font-medium text-background transition-colors hover:bg-[#383838] disabled:opacity-50 dark:hover:bg-[#ccc]"
+                                    className="flex h-11 items-center justify-center rounded-full bg-foreground px-6 text-sm font-medium text-background hover:bg-[#383838] disabled:opacity-50 dark:hover:bg-[#ccc]"
                                 >
                                     {guardando ? "Guardando..." : "Guardar en historia clínica"}
                                 </button>
@@ -554,7 +553,7 @@ export default function HistoriasCliente() {
                                 <button
                                     type="submit"
                                     disabled={buscando}
-                                    className="h-10 rounded-full border border-black/[.12] px-5 text-sm font-medium transition-colors hover:bg-black/[.04] disabled:opacity-50 dark:border-white/[.16] dark:hover:bg-white/[.06]"
+                                    className="h-10 rounded-full border border-black/[.12] px-5 text-sm font-medium hover:bg-black/[.04] disabled:opacity-50 dark:border-white/[.16] dark:hover:bg-white/[.06]"
                                 >
                                     {buscando ? "Buscando..." : "Buscar"}
                                 </button>
@@ -571,7 +570,7 @@ export default function HistoriasCliente() {
                                                 setAnimalId(m._id);
                                                 consultarHistoriaPorId(m._id, m.nombre);
                                             }}
-                                            className="rounded-full border border-black/[.1] px-3 py-1 text-xs transition-colors hover:bg-black/[.04] dark:border-white/[.15] dark:hover:bg-white/[.06]"
+                                            className="rounded-full border border-black/[.1] px-3 py-1 text-xs hover:bg-black/[.04] dark:border-white/[.15] dark:hover:bg-white/[.06]"
                                         >
                                             {m.nombre} · {obtenerNombreDuenio(m.duenio)}
                                         </button>

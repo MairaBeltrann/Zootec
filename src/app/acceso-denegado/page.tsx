@@ -15,7 +15,7 @@ export default function AccesoDenegadoPage() {
                 </p>
                 <Link
                     href="/"
-                    className="mt-2 inline-flex h-10 items-center justify-center rounded-full bg-foreground px-5 text-xs font-medium text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc]"
+                    className="mt-2 inline-flex h-10 items-center justify-center rounded-full bg-foreground px-5 text-xs font-medium text-background hover:bg-[#383838] dark:hover:bg-[#ccc]"
                 >
                     Volver al inicio
                 </Link>

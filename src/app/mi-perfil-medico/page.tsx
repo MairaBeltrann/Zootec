@@ -396,7 +396,7 @@ export default function MiPerfilMedicoPage() {
                         <button
                             type="submit"
                             disabled={guardando}
-                            className="flex h-11 items-center justify-center rounded-full bg-foreground px-6 text-sm font-medium text-background transition-colors hover:bg-[#383838] disabled:opacity-50 dark:hover:bg-[#ccc]"
+                            className="flex h-11 items-center justify-center rounded-full bg-foreground px-6 text-sm font-medium text-background hover:bg-[#383838] disabled:opacity-50 dark:hover:bg-[#ccc]"
                         >
                             {guardando ? "Guardando..." : "Guardar perfil y horarios"}
                         </button>
